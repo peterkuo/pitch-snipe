@@ -38,3 +38,9 @@ node tools/preview.mjs
 - 實機 iOS Safari / Android Chrome 的實體揚聲器拍頻聽感、長按拖曳邊緣手勢與加入主畫面獨立安裝模式待實機複測。
 - `webApps` 公開目錄同步交由主排程對話統一處理。
 - 建議回饋 `webapp-kit`：範本 `app.js` 的 `fb.href = ...` 與 `tools/history.mjs` 尚未剝離白名單 `#feedback` 連結，建議同步對齊本專案修法。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/pitch-snipe](https://github.com/peterkuo/pitch-snipe)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/pitch-snipe/](https://peterkuo.github.io/pitch-snipe/)（`main` / `/` 已啟用）
+- **交付版本**：`v001`（程式提交 `5d133fbf26188e1e26ef65009e30ffea3cac9a8c`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
