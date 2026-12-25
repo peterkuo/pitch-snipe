@@ -1,0 +1,3419 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#151311">
+  <meta name="description" content="Pitch Snipe — Hear a target tone, slide a continuous virtual guitar string to match it by ear, then hear the acoustic beat frequency vanish to 0 cents.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pitch Snipe">
+  <meta property="og:description" content="Hear a target guitar tone, slide a continuous string to match it by ear, then hear the acoustic beat frequency vanish to 0 cents.">
+  <title>Pitch Snipe</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #151311;
+  --surface: #1f1b18;
+  --surface-2: #28221d;
+  --ink: #f3eee4;
+  --muted: #a69b8d;
+  --accent: #e5a654;
+  --accent-ink: #1a140d;
+  --teal: #6fb8b0;
+  --fusion: #f7d88b;
+  --line: #342d27;
+  --line-soft: #2a241f;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: dark;
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 5svh, 62px); }
+}
+@media (max-height: 520px) {
+  :root { --top-gap: 24px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: clip;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(14px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  display: grid;
+  justify-items: center;
+  align-items: stretch;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% 0%, #26201a 0%, transparent 72%),
+    radial-gradient(ellipse 65% 40% at 50% 100%, #1d1a16 0%, transparent 70%);
+}
+
+main {
+  width: min(100%, 54rem);
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(220px, 1fr) auto auto;
+  gap: clamp(10px, 1.8dvh, 18px);
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.brand strong {
+  font-size: clamp(1.05rem, 2.8vw, 1.28rem);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta-line {
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+  user-select: text;
+}
+
+.meta-line small { font-size: inherit; }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button, select, #offline {
+  min-width: 44px;
+  min-height: 44px;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
+}
+
+button:active { transform: scale(0.98); filter: brightness(1.08); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.icon-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+#language {
+  min-width: 82px;
+  max-width: 118px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* Status strip */
+.status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.mode-toggle {
+  display: inline-flex;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 2px;
+  max-width: 100%;
+}
+
+.seg {
+  min-height: 36px;
+  min-width: 0;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.seg.active {
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.round-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.pips {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+
+.pip.current {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px #e5a6542e;
+}
+
+.pip.good { background: #b6d89c; }
+.pip.perfect { background: var(--fusion); box-shadow: 0 0 8px #f7d88b80; }
+.pip.mid { background: var(--teal); }
+.pip.wide { background: #9c7a66; }
+
+.round-label {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.avg-badge {
+  font-size: 0.82rem;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.mini-btn {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-color: #e5a65466;
+  color: var(--accent);
+}
+
+/* Interactive String Stage */
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-width: 0;
+  min-height: 220px;
+  max-height: 460px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 50% 50%, #100e0c 0%, #1a1613 58%, #211c17 100%);
+  box-shadow: inset 0 1px 0 #f3eee412, 0 18px 40px #00000055;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage.revealed {
+  border-color: #e5a65466;
+}
+
+.stage.fused {
+  border-color: #f7d88baa;
+  box-shadow: inset 0 0 36px #f7d88b1c, 0 18px 40px #00000055;
+}
+
+.stage-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 4px;
+  pointer-events: none;
+}
+
+.stage-chip {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #25201bcc;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.stage-chip.muted { color: var(--muted); }
+.stage-chip.fine { color: var(--teal); border-color: #6fb8b066; }
+
+#stringCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage-bottom {
+  padding: 4px 14px 12px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.status-line {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.drag-hint {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* Readout strip */
+.readout-strip {
+  display: grid;
+  grid-template-columns: 1fr minmax(108px, 1.3fr) 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.metric-center { text-align: center; align-items: center; }
+.metric-end { text-align: end; align-items: flex-end; }
+
+.metric-label {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.metric-value {
+  font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.metric-big {
+  font-size: clamp(1.3rem, 4.2vw, 1.75rem);
+  color: var(--accent);
+}
+
+.metric-big.perfect { color: var(--fusion); }
+.metric-big.good { color: #b8e3d0; }
+
+.tier-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-ink);
+  background: var(--accent);
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Primary action deck */
+.controls {
+  min-width: 0;
+}
+
+.deck {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.9fr 1.35fr;
+  gap: 8px;
+}
+
+.deck-reveal {
+  grid-template-columns: 1fr 1.5fr;
+}
+
+.btn {
+  min-height: 52px;
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.92rem;
+  font-weight: 650;
+  border-radius: 13px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.btn svg { flex-shrink: 0; }
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.btn-toggle {
+  background: var(--surface);
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+.btn-toggle[aria-pressed="true"] {
+  background: #1a2d2b;
+  color: #bce6e0;
+  border-color: var(--teal);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+/* Toast (never shifts layout) */
+.toast {
+  position: fixed;
+  inset-inline: 0;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px) + 12px);
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100vw - 28px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #f3eee4;
+  color: #151311;
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: 0 10px 30px #00000066;
+  pointer-events: none;
+  z-index: 40;
+  transition: opacity 220ms ease;
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 32rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  padding: 18px;
+  box-shadow: 0 24px 64px #00000099;
+}
+
+dialog::backdrop { background: #0c0a08b8; }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.dialog-head h2 { margin: 0; font-size: 1.15rem; }
+h3 { margin: 1rem 0 0.3rem; font-size: 0.96rem; color: var(--accent); }
+p { margin: 0.25rem 0 0.6rem; color: var(--ink); font-size: 0.92rem; line-height: 1.5; }
+.privacy-note { color: var(--muted); font-size: 0.85rem; }
+.help-intro { padding-bottom: 0.75rem; border-bottom: 1px solid var(--line); margin-bottom: 0.9rem; }
+
+#offline {
+  display: block;
+  margin-top: 0.9rem;
+  padding: 10px 12px;
+  text-align: center;
+  text-decoration: none;
+  background: var(--surface-2);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+#offline small { color: var(--muted); font-size: 0.82rem; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 14px; border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.55; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; color: var(--teal); }
+
+/* Version history */
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; color: var(--accent); }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; color: var(--muted); }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: var(--ink); background: var(--surface-2); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; border: 1px solid var(--line); }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 9:16 Report Dialog */
+.report-dialog { width: min(94vw, 44rem); }
+.report-body {
+  display: grid;
+  grid-template-columns: minmax(150px, 210px) 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.report-visual {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #110f0d;
+  aspect-ratio: 9 / 16;
+  width: 100%;
+  max-width: 220px;
+  justify-self: center;
+}
+
+#radarPreview {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.report-summary { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.report-rank { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.report-rank strong { font-size: 1.3rem; color: var(--fusion); line-height: 1.2; }
+
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.report-stats > div {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.report-stats span { font-size: 0.72rem; color: var(--muted); }
+.report-stats strong { font-size: 1rem; }
+
+.report-pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #12100e;
+  border: 1px solid var(--line);
+  font: 0.78rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--ink);
+  user-select: text;
+}
+
+.report-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.report-actions .btn { min-height: 46px; font-size: 0.86rem; }
+
+/* Responsive mobile */
+@media (max-width: 600px) {
+  .header-actions { gap: 4px; }
+  #language { min-width: 74px; max-width: 96px; font-size: 0.78rem; padding: 0 5px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .deck { grid-template-columns: 1fr 1fr 1fr; }
+  .deck #lockBtn { grid-column: 1 / -1; min-height: 54px; font-size: 1rem; }
+  .readout-strip { padding: 8px 10px; }
+  .stage { min-height: 205px; }
+  .report-body { grid-template-columns: 1fr; }
+  .report-visual { max-width: 185px; }
+}
+
+@media (max-width: 390px) {
+  .seg { padding: 4px 9px; font-size: 0.8rem; }
+  .meta-line { font-size: 0.68rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <strong dir="ltr" data-text="appTitle">Pitch Snipe</strong>
+        <span class="meta-line" dir="ltr"><small id="version"></small> · Beta · <span>by TaiOne</span></span>
+      </div>
+      <div class="header-actions">
+        <button id="mute" type="button" class="icon-btn" aria-label="Mute audio" aria-pressed="false">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" hidden>
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="status-strip" aria-label="Session status">
+      <div class="mode-toggle" role="group" aria-label="Game mode">
+        <button id="modeDaily" type="button" class="seg active" data-text="modeDaily" aria-pressed="true">Daily 5</button>
+        <button id="modePractice" type="button" class="seg" data-text="modePractice" aria-pressed="false">Practice</button>
+      </div>
+      <div class="round-info">
+        <div id="pips" class="pips" aria-hidden="true"></div>
+        <span id="roundLabel" class="round-label tabular">1/5</span>
+        <span id="avgBadge" class="avg-badge tabular">—</span>
+        <button id="reportBadgeBtn" type="button" class="mini-btn" data-text="viewReport" hidden>Report</button>
+      </div>
+    </section>
+
+    <section id="stage" class="stage" aria-label="Interactive guitar string">
+      <div class="stage-top">
+        <span id="stringTag" class="stage-chip tabular" dir="ltr">String 3</span>
+        <span id="gearTag" class="stage-chip muted" data-text="statusCoarse">Adaptive gear</span>
+      </div>
+      <canvas id="stringCanvas" width="900" height="420" role="slider" tabindex="0" aria-label="Guitar string pitch slider" aria-valuemin="-280" aria-valuemax="280" aria-valuenow="0"></canvas>
+      <div class="stage-bottom">
+        <p id="statusLine" class="status-line" role="status" aria-live="polite" data-text="statusReady">Listen to the target, then slide the string.</p>
+        <p id="dragHint" class="drag-hint" data-text="dragHint">Slide left/right or up/down · Slowly for micro-tuning · Release to pluck</p>
+      </div>
+    </section>
+
+    <section class="readout-strip" aria-live="polite">
+      <div class="metric">
+        <span class="metric-label" data-text="targetLabel">Target</span>
+        <strong id="targetReadout" class="metric-value tabular" dir="ltr">??? Hz</strong>
+      </div>
+      <div class="metric metric-center">
+        <span class="metric-label" id="centerMetricLabel" data-text="errorLabel">Error</span>
+        <strong id="errorReadout" class="metric-value metric-big tabular" dir="ltr">—</strong>
+        <span id="tierBadge" class="tier-badge" hidden></span>
+      </div>
+      <div class="metric metric-end">
+        <span class="metric-label" id="rightMetricLabel" data-text="beatLabel">Beat</span>
+        <strong id="beatReadout" class="metric-value tabular" dir="ltr">— Hz</strong>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Tuning controls">
+      <div id="tuneDeck" class="deck">
+        <button id="targetBtn" type="button" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M8 5v14l11-7L8 5Z" fill="currentColor"/>
+          </svg>
+          <span data-text="btnTarget">Target</span>
+        </button>
+        <button id="pluckBtn" type="button" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M3 12c2.5-5 4.5-5 7 0s4.5 5 7 0 3.5-3 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span data-text="btnPluck">Pluck</span>
+        </button>
+        <button id="fineBtn" type="button" class="btn btn-toggle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span data-text="btnFine">Fine</span>
+        </button>
+        <button id="lockBtn" type="button" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+          </svg>
+          <span data-text="btnLock">Lock In</span>
+        </button>
+      </div>
+      <div id="revealDeck" class="deck deck-reveal" hidden>
+        <button id="hearBlendBtn" type="button" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span data-text="btnReplayBlend">Hear Beat</span>
+        </button>
+        <button id="nextBtn" type="button" class="btn btn-primary">
+          <span id="nextBtnLabel" data-text="btnNext">Next Tone</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="reportDialog" class="report-dialog" aria-labelledby="reportHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="reportHeading" data-text="reportTitle">Daily 5 Radar</h2>
+      <button id="closeReport" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="report-body">
+      <div class="report-visual">
+        <canvas id="radarPreview" width="540" height="960" aria-label="9:16 pitch accuracy radar card"></canvas>
+      </div>
+      <div class="report-summary">
+        <div class="report-rank">
+          <span id="reportDate" class="stage-chip tabular" dir="ltr">2026-12-25</span>
+          <strong id="reportRankTitle">Concert Tuner</strong>
+        </div>
+        <div class="report-stats">
+          <div>
+            <span data-text="reportAvg">Avg Error</span>
+            <strong id="reportAvgVal" class="tabular" dir="ltr">±0.0¢</strong>
+          </div>
+          <div>
+            <span data-text="reportBest">Best Shot</span>
+            <strong id="reportBestVal" class="tabular" dir="ltr">±0.0¢</strong>
+          </div>
+          <div>
+            <span data-text="reportScore">Score</span>
+            <strong id="reportScoreVal" class="tabular" dir="ltr">0</strong>
+          </div>
+        </div>
+        <pre id="reportTextPreview" class="report-pre" dir="ltr"></pre>
+        <div class="report-actions">
+          <button id="copyReportBtn" type="button" class="btn btn-primary" data-text="reportCopy">Copy Report</button>
+          <button id="downloadCardBtn" type="button" class="btn btn-secondary" data-text="reportDownload">Save 9:16 PNG</button>
+          <button id="shareBtn" type="button" class="btn btn-secondary" data-text="reportShare">Share</button>
+          <button id="practiceFromReportBtn" type="button" class="btn btn-ghost" data-text="reportPractice">Practice Mode</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <section class="help-intro">
+      <h3 data-text="howToPlayTitle">How to play</h3>
+      <p data-text="howToPlay"></p>
+      <p class="privacy-note" data-text="privacyNote"></p>
+    </section>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pitch-snipe&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+const uiStrings = {
+  en: {
+    appTitle: 'Pitch Snipe',
+    mute: 'Mute audio',
+    unmute: 'Unmute audio',
+    modeDaily: 'Daily 5',
+    modePractice: 'Practice',
+    viewReport: 'Report',
+    roundPrefix: 'Tone',
+    stringLabel: 'String',
+    avgShort: 'Avg',
+    statusReady: 'Listen to the target, then slide the string.',
+    statusPlayingTarget: 'Target ringing…',
+    statusTuning: 'Slide to match by ear.',
+    statusFine: 'Fine gear · ¼×',
+    statusCoarse: 'Adaptive gear',
+    statusLocked: 'Beat frequency reveal',
+    dragHint: 'Slide left/right or up/down · Slowly for micro-tuning · Release to pluck',
+    targetBlind: 'Target: ??? Hz',
+    yoursBlind: 'Yours: hidden',
+    targetLabel: 'Target',
+    yoursLabel: 'Yours',
+    errorLabel: 'Error',
+    beatLabel: 'Beat',
+    beatStill: 'Still · fused',
+    centsUnit: '¢',
+    btnTarget: 'Target',
+    btnPluck: 'Pluck',
+    btnFine: 'Fine',
+    btnLock: 'Lock In',
+    btnReplayBlend: 'Hear Beat',
+    btnNext: 'Next Tone',
+    btnSeeReport: 'View Report',
+    btnPlayAgain: 'Next Random',
+    tierBullseye: 'SNIPED · Pure Fusion',
+    tierLock: 'Locked · Harmonic',
+    tierClose: 'Tight · Almost Still',
+    tierNear: 'Close · Slow Wobble',
+    tierDrift: 'Drifting · Fast Beat',
+    tierWide: 'Off Pitch',
+    rankMaster: 'Luthier Ear',
+    rankConcert: 'Concert Tuner',
+    rankStudio: 'Studio Pro',
+    rankSharp: 'Sharp Listener',
+    rankWarm: 'Warming Up',
+    rankTourist: 'Tone Explorer',
+    reportTitle: 'Daily 5 Radar',
+    reportAvg: 'Avg Error',
+    reportBest: 'Best Shot',
+    reportScore: 'Score',
+    reportCopy: 'Copy Report',
+    reportDownload: 'Save 9:16 PNG',
+    reportShare: 'Share',
+    reportPractice: 'Practice Mode',
+    toastCopied: 'Report copied',
+    toastSaved: '9:16 card saved',
+    toastCopyFail: 'Copy unavailable',
+    howToPlayTitle: 'How to play',
+    howToPlay: 'Hear the plucked target tone, then drag the central guitar string continuously to match it by ear. Slow movements automatically engage precision micro-tuning (or toggle Fine ¼×). Press Lock In to hear both tones together: the closer you are to 0¢, the slower the acoustic beat wobble becomes until both waves fuse into a single glowing line.',
+    privacyNote: '100% local & offline-ready. Pure WebAudio synthesis — no audio files, no microphone access, no uploads.',
+    cardSubtitle: 'Daily 5 Acoustic Blind Tuning',
+    cardCta: 'Match by ear · Beat frequency reveals truth',
+    cardBest: 'Best',
+    cardAvg: 'Avg Error',
+    cardPts: 'pts'
+  },
+  'zh-TW': {
+    appTitle: 'Pitch Snipe',
+    mute: '靜音',
+    unmute: '開啟聲音',
+    modeDaily: '每日 5 音',
+    modePractice: '自由練習',
+    viewReport: '戰報',
+    roundPrefix: '第',
+    stringLabel: '弦',
+    avgShort: '均差',
+    statusReady: '先聽目標撥弦，再滑動中央吉他弦盲調。',
+    statusPlayingTarget: '目標音播放中…',
+    statusTuning: '靠耳朵滑動調到完全一致。',
+    statusFine: '精調模式 · ¼×',
+    statusCoarse: '自適應阻尼',
+    statusLocked: '拍頻歸零揭曉',
+    dragHint: '單指左右或上下滑動 · 慢滑自動精調 · 放開即撥弦',
+    targetBlind: '目標：??? Hz',
+    yoursBlind: '你的：盲調中',
+    targetLabel: '目標音',
+    yoursLabel: '你的調音',
+    errorLabel: '誤差',
+    beatLabel: '拍頻',
+    beatStill: '靜止融合',
+    centsUnit: '¢',
+    btnTarget: '目標音',
+    btnPluck: '撥弦',
+    btnFine: '精調',
+    btnLock: '鎖定',
+    btnReplayBlend: '重播合音',
+    btnNext: '下一音',
+    btnSeeReport: '查看戰報',
+    btnPlayAgain: '再練一音',
+    tierBullseye: '神準狙擊 · 完全融合',
+    tierLock: '純淨鎖定',
+    tierClose: '極近 · 微弱拍頻',
+    tierNear: '接近 · 緩慢波動',
+    tierDrift: '偏離 · 快速拍頻',
+    tierWide: '差距較大',
+    rankMaster: '製琴師神耳',
+    rankConcert: '演奏級音感',
+    rankStudio: '錄音室耳力',
+    rankSharp: '敏銳聽者',
+    rankWarm: '暖耳中',
+    rankTourist: '音準探險家',
+    reportTitle: '每日 5 音音分雷達',
+    reportAvg: '平均誤差',
+    reportBest: '最佳一擊',
+    reportScore: '總分',
+    reportCopy: '複製戰報',
+    reportDownload: '下載 9:16 成績卡',
+    reportShare: '分享',
+    reportPractice: '繼續自由練習',
+    toastCopied: '已複製戰報與連結',
+    toastSaved: '已匯出 9:16 成績卡',
+    toastCopyFail: '無法自動複製',
+    howToPlayTitle: '玩法說明',
+    howToPlay: '每回合先播放一個連續頻率的吉他目標音，接著單指滑動畫面中央的發光吉他弦，靠耳朵盲調到一致。慢滑會自動切換為微調阻尼（也可開啟「精調 ¼×」），按下「鎖定」後同時播放兩音：越接近 ±0 cent，「嗡—嗡—」拍頻波動就會靜止融合為一條發光直線。',
+    privacyNote: '純本機執行與離線可用。採用純 WebAudio 物理泛音合成，無外部音檔、不開麥克風、不上傳任何資料。',
+    cardSubtitle: '每日 5 音盲調音對決',
+    cardCta: '靠耳朵盲調 · 拍頻靜止見真章',
+    cardBest: '最佳',
+    cardAvg: '平均誤差',
+    cardPts: '分'
+  },
+  'zh-CN': {
+    appTitle: 'Pitch Snipe',
+    mute: '静音',
+    unmute: '开启声音',
+    modeDaily: '每日 5 音',
+    modePractice: '自由练习',
+    viewReport: '战报',
+    roundPrefix: '第',
+    stringLabel: '弦',
+    avgShort: '均差',
+    statusReady: '先听目标拨弦，再滑动中央吉他弦盲调。',
+    statusPlayingTarget: '目标音播放中…',
+    statusTuning: '靠耳朵滑动调到完全一致。',
+    statusFine: '精调模式 · ¼×',
+    statusCoarse: '自适应阻尼',
+    statusLocked: '拍频归零揭晓',
+    dragHint: '单指左右或上下滑动 · 慢滑自动精调 · 放开即拨弦',
+    targetBlind: '目标：??? Hz',
+    yoursBlind: '你的：盲调中',
+    targetLabel: '目标音',
+    yoursLabel: '你的调音',
+    errorLabel: '误差',
+    beatLabel: '拍频',
+    beatStill: '静止融合',
+    btnTarget: '目标音',
+    btnPluck: '拨弦',
+    btnFine: '精调',
+    btnLock: '锁定',
+    btnReplayBlend: '重播合音',
+    btnNext: '下一音',
+    btnSeeReport: '查看战报',
+    btnPlayAgain: '再练一音',
+    tierBullseye: '神准狙击 · 完全融合',
+    tierLock: '纯净锁定',
+    tierClose: '极近 · 微弱拍频',
+    tierNear: '接近 · 缓慢波动',
+    tierDrift: '偏离 · 快速拍频',
+    tierWide: '差距较大',
+    rankMaster: '制琴师神耳',
+    rankConcert: '演奏级音感',
+    rankStudio: '录音室耳力',
+    rankSharp: '敏锐听者',
+    rankWarm: '暖耳中',
+    rankTourist: '音准探险家',
+    reportTitle: '每日 5 音音分雷达',
+    reportAvg: '平均误差',
+    reportBest: '最佳一击',
+    reportScore: '总分',
+    reportCopy: '复制战报',
+    reportDownload: '下载 9:16 成绩卡',
+    reportShare: '分享',
+    reportPractice: '继续自由练习',
+    toastCopied: '已复制战报与链接',
+    toastSaved: '已导出 9:16 成绩卡',
+    toastCopyFail: '无法自动复制',
+    howToPlayTitle: '玩法说明',
+    howToPlay: '每回合先播放目标吉他音，再单指滑动中央琴弦靠耳朵盲调。慢滑自动进入精调阻尼，锁定后同时播放两音，听拍频波动静止融合。',
+    privacyNote: '纯本地运行，支持离线。纯 WebAudio 合成，无外部音频，不上传任何数据。',
+    cardSubtitle: '每日 5 音盲调音对决',
+    cardCta: '靠耳朵盲调 · 拍频静止见真章',
+    cardBest: '最佳',
+    cardAvg: '平均误差',
+    cardPts: '分'
+  },
+  de: {
+    modeDaily: 'Tägliche 5',
+    modePractice: 'Freies Üben',
+    viewReport: 'Auswertung',
+    btnTarget: 'Referenzton',
+    btnPluck: 'Anzupfen',
+    btnFine: 'Feinjustage',
+    btnLock: 'Einrasten',
+    btnReplayBlend: 'Schwebung',
+    btnNext: 'Nächster Ton',
+    btnSeeReport: 'Zur Auswertung',
+    reportTitle: 'Tägliches Cent-Radar',
+    reportCopy: 'Bericht kopieren',
+    reportDownload: '9:16-Karte speichern',
+    reportShare: 'Teilen'
+  },
+  ar: {
+    modeDaily: '٥ نغمات يوميًا',
+    modePractice: 'تدريب حر',
+    viewReport: 'التقرير',
+    btnTarget: 'النغمة',
+    btnPluck: 'نقر الوتر',
+    btnFine: 'دقيق',
+    btnLock: 'تثبيت',
+    btnReplayBlend: 'إعادة الدمج',
+    btnNext: 'التالي',
+    btnSeeReport: 'عرض التقرير',
+    reportTitle: 'رادار النغمات اليومي',
+    reportCopy: 'نسخ التقرير',
+    reportDownload: 'حفظ بطاقة 9:16',
+    reportShare: 'مشاركة'
+  }
+};
+
+for (const code of Object.keys(messages)) {
+  Object.assign(messages[code], uiStrings.en, uiStrings[code] || {});
+}
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure acoustic math, deterministic daily challenges, velocity damping and scoring.
+// Zero DOM dependencies so Node tests can import and verify every invariant.
+const PitchCore = (() => {
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const HALF_SPAN_CENTS = 280; // Slider spans centerOffset ± 280 cents
+  const MAX_CENTER_OFFSET = 105; // Hides target away from visual midpoint
+  const MIN_START_OFFSET = 78; // Always start noticeably sharp or flat
+  const MAX_START_OFFSET = 200;
+  const DAILY_ROUNDS = 5;
+
+  // Acoustic guitar open-string & low-fret comfortable range (110 Hz – 415 Hz)
+  const GUITAR_STRINGS = [
+    { number: 6, label: 'E2', baseHz: 110.0, gauge: 5.0 },
+    { number: 5, label: 'A2', baseHz: 130.81, gauge: 4.1 },
+    { number: 4, label: 'D3', baseHz: 164.81, gauge: 3.3 },
+    { number: 3, label: 'G3', baseHz: 207.65, gauge: 2.6 },
+    { number: 2, label: 'B3', baseHz: 261.63, gauge: 2.0 },
+    { number: 1, label: 'E4', baseHz: 329.63, gauge: 1.5 }
+  ];
+
+  function centsToFreq(baseFreq, cents) {
+    return baseFreq * Math.pow(2, cents / 1200);
+  }
+
+  function freqToCents(freq, baseFreq) {
+    if (freq <= 0 || baseFreq <= 0) return 0;
+    return 1200 * Math.log2(freq / baseFreq);
+  }
+
+  function beatFrequencyHz(f1, f2) {
+    return Math.abs(f1 - f2);
+  }
+
+  function freqToNoteInfo(freq) {
+    if (!(freq > 0)) return { name: '—', note: '—', octave: 0, centsOff: 0 };
+    const midiFloat = 69 + 12 * Math.log2(freq / 440);
+    const midi = Math.round(midiFloat);
+    const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+    const octave = Math.floor(midi / 12) - 1;
+    const centsOff = (midiFloat - midi) * 100;
+    return { name: name + octave, note: name, octave, centsOff };
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function dateKeyToSeed(dateKey) {
+    const str = String(dateKey || '2026-01-01');
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h || 1;
+  }
+
+  function getTodayKey(date = new Date()) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function isValidDateKey(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const [y, m, d] = value.split('-').map(Number);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+
+  function buildChallenge(rng, index, total) {
+    // Spread rounds across distinct guitar string registers with gentle micro-detune
+    // so external concert-pitch tuner charts can't spoil the blind ear challenge.
+    const midiPool = [48, 50, 52, 53, 55, 57, 59, 60, 62, 64, 65, 67];
+    const midi = midiPool[Math.floor(rng() * midiPool.length)];
+    const microShift = (rng() * 44) - 22; // ±22¢ off A=440 grid
+    const baseHz = 440 * Math.pow(2, (midi - 69) / 12);
+    const targetHz = Number(centsToFreq(baseHz, microShift).toFixed(4));
+
+    // Visual gauge matches pitch register (thicker for lower frequencies)
+    const norm = Math.max(0, Math.min(1, (midi - 48) / (67 - 48)));
+    const stringNumber = Math.max(1, Math.min(6, Math.round(6 - norm * 5)));
+    const gauge = Number((4.8 - norm * 3.1).toFixed(2));
+
+    // Secret visual center offset ensures target is NOT sitting at midpoint of stage
+    const centerOffset = Number(((rng() * 2 - 1) * MAX_CENTER_OFFSET).toFixed(2));
+
+    // Guarantee starting pitch is clearly away from 0 cents and inside slider range
+    const dir = rng() < 0.5 ? -1 : 1;
+    const mag = MIN_START_OFFSET + rng() * (MAX_START_OFFSET - MIN_START_OFFSET);
+    const minCents = centerOffset - HALF_SPAN_CENTS + 14;
+    const maxCents = centerOffset + HALF_SPAN_CENTS - 14;
+    const rawStart = dir * mag;
+    let startCents = Math.max(minCents, Math.min(maxCents, rawStart));
+    if (Math.abs(startCents) < MIN_START_OFFSET * 0.7) {
+      startCents = Math.max(minCents, Math.min(maxCents, -dir * (MIN_START_OFFSET + 24)));
+    }
+    startCents = Number(startCents.toFixed(2));
+
+    const noteInfo = freqToNoteInfo(targetHz);
+    return {
+      index,
+      total,
+      targetHz,
+      noteName: noteInfo.name,
+      stringNumber,
+      gauge,
+      centerOffset,
+      startCents,
+      minCents: Number((centerOffset - HALF_SPAN_CENTS).toFixed(2)),
+      maxCents: Number((centerOffset + HALF_SPAN_CENTS).toFixed(2))
+    };
+  }
+
+  function getDailyChallenges(dateKey) {
+    const rng = mulberry32(dateKeyToSeed('pitch-snipe:' + dateKey));
+    const chosenMidis = [];
+    const pools = [
+      [48, 50, 52],       // warm bass register
+      [53, 55, 57],       // low-mid register
+      [58, 60, 62],       // mid register
+      [62, 64, 65],       // upper-mid register
+      [64, 66, 67]        // singing treble register
+    ];
+    // Shuffle register order deterministically per day
+    const order = [0, 1, 2, 3, 4];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = order[i];
+      order[i] = order[j];
+      order[j] = tmp;
+    }
+
+    const rounds = [];
+    for (let i = 0; i < DAILY_ROUNDS; i++) {
+      const pool = pools[order[i]];
+      const midi = pool[Math.floor(rng() * pool.length)];
+      chosenMidis.push(midi);
+      const microShift = (rng() * 44) - 22;
+      const baseHz = 440 * Math.pow(2, (midi - 69) / 12);
+      const targetHz = Number(centsToFreq(baseHz, microShift).toFixed(4));
+      const norm = Math.max(0, Math.min(1, (midi - 48) / (67 - 48)));
+      const stringNumber = Math.max(1, Math.min(6, Math.round(6 - norm * 5)));
+      const gauge = Number((4.8 - norm * 3.1).toFixed(2));
+      const centerOffset = Number(((rng() * 2 - 1) * MAX_CENTER_OFFSET).toFixed(2));
+      const dir = rng() < 0.5 ? -1 : 1;
+      const mag = MIN_START_OFFSET + rng() * (MAX_START_OFFSET - MIN_START_OFFSET);
+      const minCents = centerOffset - HALF_SPAN_CENTS;
+      const maxCents = centerOffset + HALF_SPAN_CENTS;
+      let startCents = Math.max(minCents + 16, Math.min(maxCents - 16, dir * mag));
+      if (Math.abs(startCents) < MIN_START_OFFSET * 0.7) {
+        startCents = Math.max(minCents + 16, Math.min(maxCents - 16, -dir * (MIN_START_OFFSET + 28)));
+      }
+      startCents = Number(startCents.toFixed(2));
+      rounds.push({
+        index: i,
+        total: DAILY_ROUNDS,
+        targetHz,
+        noteName: freqToNoteInfo(targetHz).name,
+        stringNumber,
+        gauge,
+        centerOffset,
+        startCents,
+        minCents: Number(minCents.toFixed(2)),
+        maxCents: Number(maxCents.toFixed(2))
+      });
+    }
+    return rounds;
+  }
+
+  function createPracticeChallenge(roundIndex = 0, rng = Math.random) {
+    return buildChallenge(rng, roundIndex, 0);
+  }
+
+  function clampPlayerCents(cents, centerOffset, halfSpan = HALF_SPAN_CENTS) {
+    const min = centerOffset - halfSpan;
+    const max = centerOffset + halfSpan;
+    if (!Number.isFinite(cents)) return centerOffset;
+    return Math.max(min, Math.min(max, cents));
+  }
+
+  // Adaptive damping: fast drag = coarse tuning (~3 semitones per width),
+  // slow careful slide = precision micro-tuning (~5.5× finer).
+  function applyVelocitySensitivity(rawDeltaPx, speedPxPerMs, stageSpanPx, fineLocked) {
+    if (!Number.isFinite(rawDeltaPx) || rawDeltaPx === 0) return 0;
+    const span = Math.max(180, stageSpanPx || 320);
+    const coarsePerPx = (HALF_SPAN_CENTS * 1.18) / span;
+    const speed = Math.max(0, Number.isFinite(speedPxPerMs) ? speedPxPerMs : 0);
+    let factor;
+    if (fineLocked) {
+      factor = 0.22;
+    } else if (speed <= 0.16) {
+      factor = 0.24;
+    } else if (speed >= 0.65) {
+      factor = 1.05;
+    } else {
+      const t = (speed - 0.16) / (0.65 - 0.16);
+      // Smoothstep curve for organic tuning-peg feel
+      const smooth = t * t * (3 - 2 * t);
+      factor = 0.24 + smooth * (1.05 - 0.24);
+    }
+    return rawDeltaPx * coarsePerPx * factor;
+  }
+
+  function scoreFromAbsCents(absCents) {
+    const err = Math.max(0, Math.abs(absCents));
+    let points;
+    if (err <= 1.0) points = 1000;
+    else if (err <= 10) points = Math.round(1000 - (err - 1) * 14);
+    else if (err <= 30) points = Math.round(874 - (err - 10) * 12);
+    else if (err <= 70) points = Math.round(634 - (err - 30) * 8);
+    else points = Math.max(0, Math.round(314 - (err - 70) * 2.5));
+
+    if (err <= 1.5) return { points, tierKey: 'tierBullseye', pip: '🎯', code: 'S+' };
+    if (err <= 5.0) return { points, tierKey: 'tierLock', pip: '🟨', code: 'S' };
+    if (err <= 12.0) return { points, tierKey: 'tierClose', pip: '🟩', code: 'A' };
+    if (err <= 25.0) return { points, tierKey: 'tierNear', pip: '🟦', code: 'B' };
+    if (err <= 50.0) return { points, tierKey: 'tierDrift', pip: '🟧', code: 'C' };
+    return { points, tierKey: 'tierWide', pip: '⬜', code: 'D' };
+  }
+
+  function rankFromAvgCents(avgCents) {
+    const avg = Math.max(0, avgCents);
+    if (avg <= 2.5) return { rankKey: 'rankMaster', stars: 5, code: 'S+' };
+    if (avg <= 6.0) return { rankKey: 'rankConcert', stars: 5, code: 'S' };
+    if (avg <= 12.0) return { rankKey: 'rankStudio', stars: 4, code: 'A' };
+    if (avg <= 22.0) return { rankKey: 'rankSharp', stars: 3, code: 'B' };
+    if (avg <= 40.0) return { rankKey: 'rankWarm', stars: 2, code: 'C' };
+    return { rankKey: 'rankTourist', stars: 1, code: 'D' };
+  }
+
+  function formatCents(cents, includeSign = true) {
+    if (!Number.isFinite(cents)) return '—';
+    const rounded = Number(cents.toFixed(1));
+    const safe = Object.is(rounded, -0) ? 0 : rounded;
+    if (!includeSign) return Math.abs(safe).toFixed(1);
+    if (safe > 0) return '+' + safe.toFixed(1);
+    return safe.toFixed(1);
+  }
+
+  function computeDailySummary(dateKey, results) {
+    const list = Array.isArray(results) ? results.filter(Boolean) : [];
+    const count = list.length;
+    if (count === 0) {
+      return { dateKey, count: 0, avgCents: 0, bestCents: 0, totalPoints: 0, rank: rankFromAvgCents(999), results: [] };
+    }
+    const absValues = list.map(r => Math.abs(r.centsError));
+    const avgCents = Number((absValues.reduce((a, b) => a + b, 0) / count).toFixed(1));
+    const bestCents = Number(Math.min(...absValues).toFixed(1));
+    const totalPoints = list.reduce((a, r) => a + (r.points || 0), 0);
+    return {
+      dateKey,
+      count,
+      avgCents,
+      bestCents,
+      totalPoints,
+      rank: rankFromAvgCents(avgCents),
+      results: list
+    };
+  }
+
+  function formatEmojiReport(summary, labels, shareUrl) {
+    const pips = summary.results.map(r => scoreFromAbsCents(Math.abs(r.centsError)).pip).join('');
+    const rowLines = summary.results.map((r, i) => {
+      const sign = formatCents(r.centsError, true);
+      const pip = scoreFromAbsCents(Math.abs(r.centsError)).pip;
+      return `${i + 1}. ${pip} ${r.noteName.padEnd(3, ' ')} ${sign}¢ (${r.beatHz.toFixed(1)}Hz)`;
+    });
+    const title = labels.title || 'Pitch Snipe';
+    const avgLabel = labels.avgLabel || 'Avg';
+    const rankLabel = labels.rankLabel || summary.rank.code;
+    return [
+      `🎸 ${title} · ${summary.dateKey}`,
+      `${pips}  ±${summary.avgCents.toFixed(1)}¢ (${avgLabel})`,
+      `${rankLabel} · ${summary.totalPoints} pts`,
+      ...rowLines,
+      shareUrl
+    ].join('\n');
+  }
+
+  function validateSavedDaily(raw, expectedDateKey) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.dateKey !== expectedDateKey) return null;
+    if (!Array.isArray(raw.results) || raw.results.length > DAILY_ROUNDS) return null;
+    const clean = [];
+    for (const item of raw.results) {
+      if (!item || typeof item !== 'object') return null;
+      if (!Number.isFinite(item.centsError) || Math.abs(item.centsError) > 1200) return null;
+      if (!Number.isFinite(item.targetHz) || item.targetHz < 40 || item.targetHz > 2000) return null;
+      if (!Number.isFinite(item.playerHz) || item.playerHz < 40 || item.playerHz > 2500) return null;
+      if (typeof item.noteName !== 'string' || item.noteName.length > 8) return null;
+      const absErr = Math.abs(item.centsError);
+      const beatHz = beatFrequencyHz(item.targetHz, item.playerHz);
+      const score = scoreFromAbsCents(absErr);
+      clean.push({
+        index: clean.length,
+        targetHz: Number(item.targetHz.toFixed(4)),
+        playerHz: Number(item.playerHz.toFixed(4)),
+        noteName: item.noteName,
+        centsError: Number(item.centsError.toFixed(2)),
+        beatHz: Number(beatHz.toFixed(2)),
+        points: score.points,
+        code: score.code
+      });
+    }
+    return { dateKey: expectedDateKey, results: clean };
+  }
+
+  return {
+    HALF_SPAN_CENTS,
+    DAILY_ROUNDS,
+    GUITAR_STRINGS,
+    centsToFreq,
+    freqToCents,
+    beatFrequencyHz,
+    freqToNoteInfo,
+    mulberry32,
+    dateKeyToSeed,
+    getTodayKey,
+    isValidDateKey,
+    getDailyChallenges,
+    createPracticeChallenge,
+    clampPlayerCents,
+    applyVelocitySensitivity,
+    scoreFromAbsCents,
+    rankFromAvgCents,
+    formatCents,
+    computeDailySummary,
+    formatEmojiReport,
+    validateSavedDaily
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = PitchCore;
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_LANG = 'pitch-snipe.language';
+const STORAGE_MUTE = 'pitch-snipe.mute';
+const STORAGE_DAILY = 'pitch-snipe.daily.v1';
+const SHARE_BASE = 'https://peterkuo.github.io/pitch-snipe/';
+
+// Used by site.js canApplyUpdate() to prevent reload mid-round.
+let count = 0;
+
+// Language state
+const language = el('language');
+const helpDialog = el('helpDialog');
+const reportDialog = el('reportDialog');
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(STORAGE_LANG)); } catch {}
+
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function tr(key) {
+  const t = messages[currentLang()] || messages.en;
+  return t[key] ?? messages.en[key] ?? key;
+}
+
+// Date key (supports ?d=YYYY-MM-DD for shared daily challenges)
+const paramDate = new URLSearchParams(location.search).get('d');
+const activeDateKey = PitchCore.isValidDateKey(paramDate) ? paramDate : PitchCore.getTodayKey();
+const dailyChallenges = PitchCore.getDailyChallenges(activeDateKey);
+
+// Persistent mute & daily progress
+let muted = false;
+try { muted = localStorage.getItem(STORAGE_MUTE) === '1'; } catch {}
+
+let dailyResults = [];
+try {
+  const raw = JSON.parse(localStorage.getItem(STORAGE_DAILY) || 'null');
+  const valid = PitchCore.validateSavedDaily(raw, activeDateKey);
+  if (valid) dailyResults = valid.results;
+} catch {}
+
+// Game state
+let mode = 'daily'; // 'daily' | 'practice'
+let phase = 'ready'; // 'ready' | 'tuning' | 'reveal'
+let fineLocked = false;
+let practiceCount = 0;
+let practiceResults = [];
+let challenge = null;
+let playerCents = 0;
+let lastResult = null;
+let hasMovedSinceLoad = false;
+let targetPulse = 0;
+let revealPulse = 0;
+let pluckEnergy = 0;
+let pluckPos = 0.5;
+let activeDrag = null;
+let dragBend = 0;
+let adaptiveGearLabel = 'statusCoarse';
+let toastTimer = null;
+const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function saveDaily() {
+  try {
+    localStorage.setItem(STORAGE_DAILY, JSON.stringify({
+      dateKey: activeDateKey,
+      results: dailyResults
+    }));
+  } catch {}
+}
+
+function saveMute() {
+  try {
+    localStorage.setItem(STORAGE_MUTE, muted ? '1' : '0');
+  } catch {}
+}
+
+function syncBusyFlag() {
+  count = (phase === 'tuning' && hasMovedSinceLoad) ? 1 : 0;
+}
+
+// Toast helper (fixed overlay, zero layout shift)
+function showToast(keyOrText, raw = false) {
+  const node = el('toast');
+  node.textContent = raw ? keyOrText : tr(keyOrText);
+  node.hidden = false;
+  node.style.opacity = '1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    node.style.opacity = '0';
+    setTimeout(() => { node.hidden = true; }, 220);
+  }, 1800);
+}
+
+// Pure WebAudio acoustic guitar synthesizer
+const audio = (() => {
+  let ctx = null;
+  let master = null;
+  let compressor = null;
+  let activeNodes = [];
+  let dragVoice = null;
+  let playingTarget = false;
+  let targetEndTimer = null;
+
+  function ensure() {
+    if (muted) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!ctx) {
+      ctx = new AudioCtx();
+      compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.value = -16;
+      compressor.knee.value = 18;
+      compressor.ratio.value = 4;
+      compressor.attack.value = 0.005;
+      compressor.release.value = 0.14;
+      master = ctx.createGain();
+      master.gain.value = 0.78;
+      compressor.connect(master);
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }
+
+  function makeNoiseBuffer(ac, seconds) {
+    const len = Math.max(1, Math.floor(ac.sampleRate * seconds));
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.24));
+    }
+    return buf;
+  }
+
+  function stopOneShot() {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    while (activeNodes.length) {
+      const entry = activeNodes.pop();
+      try {
+        entry.gain.gain.cancelScheduledValues(now);
+        entry.gain.gain.setTargetAtTime(0.0001, now, 0.025);
+        for (const src of entry.sources) {
+          try { src.stop(now + 0.12); } catch {}
+        }
+      } catch {}
+    }
+    clearTimeout(targetEndTimer);
+    playingTarget = false;
+  }
+
+  function stopAll() {
+    stopOneShot();
+    stopDrag(false);
+  }
+
+  function spawnStringVoice(ac, freq, { gain = 0.34, duration = 2.6, sustain = false, pan = 0, bright = 1.0 } = {}) {
+    const now = ac.currentTime;
+    const voiceGain = ac.createGain();
+    voiceGain.gain.setValueAtTime(0.0001, now);
+    voiceGain.gain.linearRampToValueAtTime(gain, now + (sustain ? 0.028 : 0.009));
+
+    if (sustain) {
+      voiceGain.gain.setTargetAtTime(gain * 0.84, now + 0.09, 0.35);
+      voiceGain.gain.setTargetAtTime(0.0001, now + Math.max(0.4, duration - 0.5), 0.18);
+    } else {
+      voiceGain.gain.exponentialRampToValueAtTime(gain * 0.42, now + 0.32);
+      voiceGain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    }
+
+    const filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    const startCut = Math.min(4800, freq * (5.2 * bright));
+    const endCut = Math.max(380, freq * (sustain ? 2.6 : 1.85));
+    filter.frequency.setValueAtTime(startCut, now);
+    filter.frequency.exponentialRampToValueAtTime(endCut, now + 0.55);
+    filter.Q.value = 1.3;
+
+    let outNode = voiceGain;
+    if (typeof ac.createStereoPanner === 'function' && pan !== 0) {
+      const panner = ac.createStereoPanner();
+      panner.pan.value = pan;
+      voiceGain.connect(panner);
+      outNode = panner;
+    }
+    filter.connect(voiceGain);
+    outNode.connect(compressor);
+
+    const harmonics = sustain
+      ? [
+          { mult: 1, amp: 0.72, type: 'triangle' },
+          { mult: 2, amp: 0.24, type: 'sine' },
+          { mult: 3, amp: 0.09, type: 'sine' }
+        ]
+      : [
+          { mult: 1, amp: 0.64, type: 'triangle' },
+          { mult: 2, amp: 0.32, type: 'sine' },
+          { mult: 3, amp: 0.16, type: 'sine' },
+          { mult: 4, amp: 0.075, type: 'sine' },
+          { mult: 5, amp: 0.036, type: 'sine' },
+          { mult: 6, amp: 0.018, type: 'sine' }
+        ];
+
+    const sources = [];
+    for (const h of harmonics) {
+      const osc = ac.createOscillator();
+      osc.type = h.type;
+      const inharm = sustain ? 1 : (1 + 0.00022 * h.mult * h.mult);
+      osc.frequency.setValueAtTime(Math.min(12000, freq * h.mult * inharm), now);
+      const hg = ac.createGain();
+      hg.gain.setValueAtTime(h.amp, now);
+      if (!sustain && h.mult >= 3) {
+        hg.gain.exponentialRampToValueAtTime(0.0005, now + duration / (h.mult * 0.62));
+      }
+      osc.connect(hg);
+      hg.connect(filter);
+      osc.start(now);
+      osc.stop(now + duration + 0.25);
+      sources.push(osc);
+    }
+
+    // Soft pick / nylon transient click for authentic acoustic pluck attack
+    if (!sustain) {
+      const noise = ac.createBufferSource();
+      noise.buffer = makeNoiseBuffer(ac, 0.022);
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = Math.min(2600, Math.max(700, freq * 3.8));
+      bp.Q.value = 1.6;
+      const ng = ac.createGain();
+      ng.gain.value = 0.24;
+      noise.connect(bp);
+      bp.connect(ng);
+      ng.connect(voiceGain);
+      noise.start(now);
+      noise.stop(now + 0.03);
+      sources.push(noise);
+    }
+
+    activeNodes.push({ gain: voiceGain, sources });
+  }
+
+  function playPluck(freq, isTarget = false) {
+    const ac = ensure();
+    if (!ac) return;
+    stopOneShot();
+    if (isTarget) {
+      playingTarget = true;
+      targetPulse = 1.0;
+      targetEndTimer = setTimeout(() => {
+        playingTarget = false;
+        updateStatusText();
+      }, 1900);
+    } else {
+      pluckEnergy = Math.max(pluckEnergy, 0.95);
+    }
+    spawnStringVoice(ac, freq, {
+      gain: 0.36,
+      duration: 2.5,
+      sustain: false,
+      bright: isTarget ? 1.08 : 0.96
+    });
+  }
+
+  function playDualReveal(targetHz, playerHz) {
+    const ac = ensure();
+    if (!ac) return;
+    stopAll();
+    revealPulse = 1.0;
+    pluckEnergy = 0.95;
+    // Slight stereo separation while staying mostly mono so air-summed acoustic
+    // beat frequency interference stays unmistakable on speakers and headphones.
+    spawnStringVoice(ac, targetHz, {
+      gain: 0.28,
+      duration: 4.3,
+      sustain: true,
+      pan: -0.06,
+      bright: 1.0
+    });
+    spawnStringVoice(ac, playerHz, {
+      gain: 0.28,
+      duration: 4.3,
+      sustain: true,
+      pan: 0.06,
+      bright: 1.0
+    });
+  }
+
+  function startDrag(freq) {
+    const ac = ensure();
+    if (!ac) return;
+    stopOneShot();
+    if (dragVoice) {
+      updateDrag(freq);
+      return;
+    }
+    const now = ac.currentTime;
+    const gain = ac.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.setTargetAtTime(0.18, now, 0.025);
+
+    const filter = ac.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(Math.max(420, freq * 2.8), now);
+    filter.Q.value = 1.1;
+
+    filter.connect(gain);
+    gain.connect(compressor);
+
+    const osc1 = ac.createOscillator();
+    osc1.type = 'triangle';
+    osc1.frequency.setValueAtTime(freq, now);
+    const g1 = ac.createGain();
+    g1.gain.value = 0.72;
+    osc1.connect(g1);
+    g1.connect(filter);
+
+    const osc2 = ac.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    const g2 = ac.createGain();
+    g2.gain.value = 0.24;
+    osc2.connect(g2);
+    g2.connect(filter);
+
+    const osc3 = ac.createOscillator();
+    osc3.type = 'sine';
+    osc3.frequency.setValueAtTime(freq * 3, now);
+    const g3 = ac.createGain();
+    g3.gain.value = 0.08;
+    osc3.connect(g3);
+    g3.connect(filter);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc3.start(now);
+
+    dragVoice = { gain, filter, oscs: [osc1, osc2, osc3] };
+  }
+
+  function updateDrag(freq) {
+    if (!dragVoice || !ctx || muted) return;
+    const now = ctx.currentTime;
+    dragVoice.osc1Freq = freq;
+    dragVoice.oscs[0].frequency.setTargetAtTime(freq, now, 0.011);
+    dragVoice.oscs[1].frequency.setTargetAtTime(freq * 2, now, 0.011);
+    dragVoice.oscs[2].frequency.setTargetAtTime(freq * 3, now, 0.011);
+    dragVoice.filter.frequency.setTargetAtTime(Math.max(420, freq * 2.8), now, 0.02);
+  }
+
+  function stopDrag(pluckOnRelease, releaseFreq = 220) {
+    if (dragVoice && ctx) {
+      const voice = dragVoice;
+      dragVoice = null;
+      const now = ctx.currentTime;
+      try {
+        voice.gain.gain.cancelScheduledValues(now);
+        voice.gain.gain.setTargetAtTime(0.0001, now, 0.022);
+        for (const osc of voice.oscs) {
+          try { osc.stop(now + 0.1); } catch {}
+        }
+      } catch {}
+    }
+    if (pluckOnRelease) {
+      playPluck(releaseFreq, false);
+    }
+  }
+
+  function isTargetPlaying() {
+    return playingTarget;
+  }
+
+  return { playPluck, playDualReveal, startDrag, updateDrag, stopDrag, stopAll, isTargetPlaying };
+})();
+
+// Current frequency helpers
+function playerFreq() {
+  return PitchCore.centsToFreq(challenge.targetHz, playerCents);
+}
+
+function getSessionResults() {
+  return mode === 'daily' ? dailyResults : practiceResults;
+}
+
+function updateMuteIcon() {
+  const btn = el('mute');
+  btn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+  btn.setAttribute('aria-label', tr(muted ? 'unmute' : 'mute'));
+  btn.querySelector('.icon-sound-on').hidden = muted;
+  btn.querySelector('.icon-sound-off').hidden = !muted;
+}
+
+function updateStatusText() {
+  const line = el('statusLine');
+  if (phase === 'reveal') {
+    line.textContent = tr('statusLocked');
+  } else if (audio.isTargetPlaying()) {
+    line.textContent = tr('statusPlayingTarget');
+  } else if (phase === 'tuning') {
+    line.textContent = tr('statusTuning');
+  } else {
+    line.textContent = tr('statusReady');
+  }
+  const gear = el('gearTag');
+  if (fineLocked) {
+    gear.textContent = tr('statusFine');
+    gear.className = 'stage-chip fine';
+  } else {
+    gear.textContent = tr(adaptiveGearLabel);
+    gear.className = 'stage-chip muted';
+  }
+}
+
+function renderPips() {
+  const pipsWrap = el('pips');
+  pipsWrap.innerHTML = '';
+  if (mode === 'daily') {
+    for (let i = 0; i < PitchCore.DAILY_ROUNDS; i++) {
+      const pip = document.createElement('span');
+      pip.className = 'pip';
+      const res = dailyResults[i];
+      if (res) {
+        const err = Math.abs(res.centsError);
+        pip.classList.add(err <= 2.5 ? 'perfect' : err <= 12 ? 'good' : err <= 30 ? 'mid' : 'wide');
+      } else if (i === dailyResults.length) {
+        pip.classList.add('current');
+      }
+      pipsWrap.appendChild(pip);
+    }
+    const idx = Math.min(PitchCore.DAILY_ROUNDS, phase === 'reveal' ? dailyResults.length : dailyResults.length + 1);
+    el('roundLabel').textContent = `${idx}/${PitchCore.DAILY_ROUNDS}`;
+  } else {
+    el('roundLabel').textContent = `#${practiceCount + 1}`;
+  }
+
+  const results = getSessionResults();
+  if (results.length > 0) {
+    const avg = results.reduce((s, r) => s + Math.abs(r.centsError), 0) / results.length;
+    el('avgBadge').textContent = `±${avg.toFixed(1)}¢`;
+  } else {
+    el('avgBadge').textContent = '—';
+  }
+
+  const dailyComplete = dailyResults.length >= PitchCore.DAILY_ROUNDS;
+  el('reportBadgeBtn').hidden = !(mode === 'daily' && dailyComplete);
+}
+
+function renderReadouts() {
+  const stage = el('stage');
+  const targetNode = el('targetReadout');
+  const errorNode = el('errorReadout');
+  const beatNode = el('beatReadout');
+  const tierNode = el('tierBadge');
+  const canvas = el('stringCanvas');
+
+  canvas.setAttribute('aria-valuemin', String(Math.round(challenge.minCents)));
+  canvas.setAttribute('aria-valuemax', String(Math.round(challenge.maxCents)));
+  canvas.setAttribute('aria-valuenow', String(Math.round(playerCents)));
+
+  const strPrefix = currentLang() === 'zh-TW' || currentLang() === 'zh-CN'
+    ? `第 ${challenge.stringNumber} ${tr('stringLabel')}`
+    : `${tr('stringLabel')} ${challenge.stringNumber}`;
+  el('stringTag').textContent = strPrefix;
+
+  if (phase === 'reveal' && lastResult) {
+    const absErr = Math.abs(lastResult.centsError);
+    stage.classList.add('revealed');
+    stage.classList.toggle('fused', absErr <= 1.8);
+    targetNode.textContent = `${lastResult.noteName} · ${lastResult.targetHz.toFixed(1)} Hz`;
+    errorNode.textContent = `${PitchCore.formatCents(lastResult.centsError, true)}¢`;
+    errorNode.className = 'metric-value metric-big tabular' +
+      (absErr <= 1.8 ? ' perfect' : absErr <= 10 ? ' good' : '');
+    beatNode.textContent = lastResult.beatHz < 0.15
+      ? tr('beatStill')
+      : `${lastResult.beatHz.toFixed(2)} Hz`;
+    const score = PitchCore.scoreFromAbsCents(absErr);
+    tierNode.textContent = tr(score.tierKey);
+    tierNode.hidden = false;
+    el('dragHint').hidden = true;
+    el('tuneDeck').hidden = true;
+    el('revealDeck').hidden = false;
+    const isDailyEnd = mode === 'daily' && dailyResults.length >= PitchCore.DAILY_ROUNDS;
+    el('nextBtnLabel').textContent = isDailyEnd
+      ? tr('btnSeeReport')
+      : mode === 'practice'
+        ? tr('btnPlayAgain')
+        : tr('btnNext');
+  } else {
+    stage.classList.remove('revealed', 'fused');
+    targetNode.textContent = '??? Hz';
+    errorNode.textContent = '—';
+    errorNode.className = 'metric-value metric-big tabular';
+    beatNode.textContent = '— Hz';
+    tierNode.hidden = true;
+    el('dragHint').hidden = false;
+    el('tuneDeck').hidden = false;
+    el('revealDeck').hidden = true;
+  }
+
+  el('fineBtn').setAttribute('aria-pressed', fineLocked ? 'true' : 'false');
+  el('modeDaily').classList.toggle('active', mode === 'daily');
+  el('modeDaily').setAttribute('aria-pressed', mode === 'daily' ? 'true' : 'false');
+  el('modePractice').classList.toggle('active', mode === 'practice');
+  el('modePractice').setAttribute('aria-pressed', mode === 'practice' ? 'true' : 'false');
+
+  updateStatusText();
+  renderPips();
+  syncBusyFlag();
+}
+
+function loadChallengeForCurrentState() {
+  audio.stopAll();
+  lastResult = null;
+  hasMovedSinceLoad = false;
+  dragBend = 0;
+  pluckEnergy = 0;
+  targetPulse = 0;
+  revealPulse = 0;
+
+  if (mode === 'daily') {
+    if (dailyResults.length >= PitchCore.DAILY_ROUNDS) {
+      // Daily finished: show final shot in reveal mode with quick Report trigger
+      const lastIdx = PitchCore.DAILY_ROUNDS - 1;
+      challenge = dailyChallenges[lastIdx];
+      lastResult = dailyResults[lastIdx];
+      playerCents = lastResult.centsError;
+      phase = 'reveal';
+      renderReadouts();
+      return;
+    }
+    challenge = dailyChallenges[dailyResults.length];
+  } else {
+    challenge = PitchCore.createPracticeChallenge(practiceCount);
+  }
+
+  playerCents = challenge.startCents;
+  phase = 'ready';
+  renderReadouts();
+}
+
+// Actions
+function onPlayTarget() {
+  audio.playPluck(challenge.targetHz, true);
+  updateStatusText();
+}
+
+function onPluckYours() {
+  const f = playerFreq();
+  audio.playPluck(f, false);
+  pluckEnergy = 1.0;
+  pluckPos = 0.5;
+  if (phase === 'ready') phase = 'tuning';
+  renderReadouts();
+}
+
+function onLockIn() {
+  if (phase === 'reveal') return;
+  audio.stopDrag(false);
+  const tHz = challenge.targetHz;
+  const pHz = playerFreq();
+  const centsError = PitchCore.freqToCents(pHz, tHz);
+  const beatHz = PitchCore.beatFrequencyHz(tHz, pHz);
+  const score = PitchCore.scoreFromAbsCents(Math.abs(centsError));
+
+  lastResult = {
+    index: mode === 'daily' ? dailyResults.length : practiceCount,
+    targetHz: Number(tHz.toFixed(4)),
+    playerHz: Number(pHz.toFixed(4)),
+    noteName: challenge.noteName,
+    centsError: Number(centsError.toFixed(2)),
+    beatHz: Number(beatHz.toFixed(2)),
+    points: score.points,
+    code: score.code
+  };
+
+  if (mode === 'daily') {
+    if (dailyResults.length < PitchCore.DAILY_ROUNDS) {
+      dailyResults.push(lastResult);
+      saveDaily();
+    }
+  } else {
+    practiceResults.push(lastResult);
+    practiceCount++;
+  }
+
+  phase = 'reveal';
+  audio.playDualReveal(tHz, pHz);
+  renderReadouts();
+}
+
+function onNext() {
+  if (mode === 'daily' && dailyResults.length >= PitchCore.DAILY_ROUNDS) {
+    openReportDialog();
+    return;
+  }
+  loadChallengeForCurrentState();
+  // Auto-play the new target tone so flow feels silky and immediate
+  audio.playPluck(challenge.targetHz, true);
+  updateStatusText();
+}
+
+// Pointer tuning (horizontal OR vertical slide, velocity-adaptive coarse/fine damping)
+const stageEl = el('stage');
+const stringCanvas = el('stringCanvas');
+
+function pointerRatio(clientX, clientY) {
+  const rect = stringCanvas.getBoundingClientRect();
+  const rx = Math.max(0.15, Math.min(0.85, (clientX - rect.left) / Math.max(1, rect.width)));
+  const ry = Math.max(-1, Math.min(1, ((clientY - rect.top) - rect.height / 2) / Math.max(40, rect.height * 0.45)));
+  return { rx, ry, width: rect.width, height: rect.height };
+}
+
+stageEl.addEventListener('pointerdown', e => {
+  if (phase === 'reveal' || e.button > 0) return;
+  if (e.target.closest('button')) return;
+  e.preventDefault();
+  try { stageEl.setPointerCapture(e.pointerId); } catch {}
+  const pos = pointerRatio(e.clientX, e.clientY);
+  activeDrag = {
+    id: e.pointerId,
+    startX: e.clientX,
+    startY: e.clientY,
+    lastX: e.clientX,
+    lastY: e.clientY,
+    lastTime: performance.now(),
+    movedPx: 0,
+    width: pos.width,
+    height: pos.height
+  };
+  pluckPos = pos.rx;
+  dragBend = pos.ry * 16;
+  if (phase === 'ready') phase = 'tuning';
+  audio.startDrag(playerFreq());
+  renderReadouts();
+});
+
+stageEl.addEventListener('pointermove', e => {
+  if (!activeDrag || activeDrag.id !== e.pointerId || phase === 'reveal') return;
+  e.preventDefault();
+  const now = performance.now();
+  const dt = Math.max(4, now - activeDrag.lastTime);
+  const dx = e.clientX - activeDrag.lastX;
+  const dy = e.clientY - activeDrag.lastY;
+  const stepDist = Math.hypot(dx, dy);
+
+  // Dominant axis lets single-thumb players drag naturally left/right OR up/down.
+  // Rightward and upward both raise pitch; leftward and downward lower pitch.
+  const signedDelta = Math.abs(dx) >= Math.abs(dy) ? dx : -dy;
+  const speed = stepDist / dt;
+  const stageSpan = Math.max(220, Math.abs(dx) >= Math.abs(dy) ? activeDrag.width : activeDrag.height * 1.15);
+  const isFine = fineLocked || e.shiftKey;
+  const deltaCents = PitchCore.applyVelocitySensitivity(signedDelta, speed, stageSpan, isFine);
+
+  playerCents = PitchCore.clampPlayerCents(playerCents + deltaCents, challenge.centerOffset);
+  if (stepDist > 1) hasMovedSinceLoad = true;
+  activeDrag.movedPx += stepDist;
+  activeDrag.lastX = e.clientX;
+  activeDrag.lastY = e.clientY;
+  activeDrag.lastTime = now;
+
+  adaptiveGearLabel = isFine || speed <= 0.2 ? 'statusFine' : 'statusCoarse';
+  const pos = pointerRatio(e.clientX, e.clientY);
+  pluckPos = pos.rx;
+  dragBend = pos.ry * 14 + Math.max(-18, Math.min(18, -dy * 1.6));
+
+  audio.updateDrag(playerFreq());
+  stringCanvas.setAttribute('aria-valuenow', String(Math.round(playerCents)));
+  updateStatusText();
+  syncBusyFlag();
+});
+
+function finishDrag(e) {
+  if (!activeDrag || (e && activeDrag.id !== e.pointerId)) return;
+  const drag = activeDrag;
+  activeDrag = null;
+  try { if (e) stageEl.releasePointerCapture(e.pointerId); } catch {}
+  dragBend = 0;
+  pluckEnergy = drag.movedPx < 4 ? 1.0 : 0.85;
+  adaptiveGearLabel = fineLocked ? 'statusFine' : 'statusCoarse';
+  audio.stopDrag(true, playerFreq());
+  updateStatusText();
+}
+
+stageEl.addEventListener('pointerup', finishDrag);
+stageEl.addEventListener('pointercancel', finishDrag);
+
+// Keyboard tuning accessibility
+stringCanvas.addEventListener('keydown', e => {
+  if (phase === 'reveal') {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      audio.playDualReveal(lastResult.targetHz, lastResult.playerHz);
+    }
+    return;
+  }
+  const step = (e.shiftKey || fineLocked) ? 0.5 : 4.0;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    phase = 'tuning';
+    hasMovedSinceLoad = true;
+    playerCents = PitchCore.clampPlayerCents(playerCents + step, challenge.centerOffset);
+    audio.playPluck(playerFreq(), false);
+    renderReadouts();
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    phase = 'tuning';
+    hasMovedSinceLoad = true;
+    playerCents = PitchCore.clampPlayerCents(playerCents - step, challenge.centerOffset);
+    audio.playPluck(playerFreq(), false);
+    renderReadouts();
+  } else if (e.key === ' ') {
+    e.preventDefault();
+    onPluckYours();
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    onLockIn();
+  }
+});
+
+// Canvas rendering loop (acoustic soundboard, glowing strings, beat superposition wave)
+const ctx2d = stringCanvas.getContext('2d');
+let canvasWidth = 900;
+let canvasHeight = 360;
+let dpr = 1;
+
+function resizeCanvas() {
+  const rect = stringCanvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvasWidth = rect.width;
+  canvasHeight = rect.height;
+  stringCanvas.width = Math.round(canvasWidth * dpr);
+  stringCanvas.height = Math.round(canvasHeight * dpr);
+}
+
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(resizeCanvas).observe(stringCanvas);
+}
+window.addEventListener('resize', resizeCanvas);
+
+function drawSoundboard(c, w, h, midY) {
+  const rHole = Math.min(w * 0.24, h * 0.42);
+  const cx = w / 2;
+
+  // Subtle horizontal woodgrain reflections
+  c.save();
+  c.strokeStyle = 'rgba(243, 238, 228, 0.025)';
+  c.lineWidth = 1;
+  for (let i = -4; i <= 4; i++) {
+    const yy = midY + i * (h * 0.088);
+    c.beginPath();
+    c.moveTo(0, yy);
+    c.lineTo(w, yy);
+    c.stroke();
+  }
+
+  // Acoustic soundhole recess
+  const holeGrad = c.createRadialGradient(cx, midY, rHole * 0.1, cx, midY, rHole);
+  holeGrad.addColorStop(0, 'rgba(6, 5, 4, 0.92)');
+  holeGrad.addColorStop(0.86, 'rgba(11, 9, 8, 0.85)');
+  holeGrad.addColorStop(1, 'rgba(24, 20, 17, 0)');
+  c.fillStyle = holeGrad;
+  c.beginPath();
+  c.arc(cx, midY, rHole, 0, Math.PI * 2);
+  c.fill();
+
+  // Concentric brass rosette rings
+  c.strokeStyle = 'rgba(229, 166, 84, 0.22)';
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.arc(cx, midY, rHole * 0.86, 0, Math.PI * 2);
+  c.stroke();
+
+  c.strokeStyle = 'rgba(229, 166, 84, 0.10)';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.arc(cx, midY, rHole * 0.95, 0, Math.PI * 2);
+  c.stroke();
+
+  // Left nut and right bridge vertical fret caps
+  const padX = Math.max(18, w * 0.04);
+  c.fillStyle = 'rgba(243, 238, 228, 0.18)';
+  c.fillRect(padX - 2, midY - h * 0.18, 4, h * 0.36);
+  c.fillRect(w - padX - 2, midY - h * 0.18, 4, h * 0.36);
+  c.restore();
+  return padX;
+}
+
+function drawStringCurve(c, padX, w, midY, amp, freqVisual, phaseT, colorCore, colorGlow, lineWidth, bow = 0, centerBias = 0.5) {
+  const span = w - padX * 2;
+  const steps = 110;
+  c.save();
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+
+  const trace = () => {
+    c.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const x = padX + u * span;
+      const env = Math.sin(u * Math.PI);
+      const bowCurve = bow * Math.exp(-Math.pow((u - centerBias) / 0.28, 2)) * env;
+      const standing = amp * env * (
+        Math.sin(phaseT) +
+        0.28 * Math.sin(u * Math.PI * 2) * Math.sin(phaseT * freqVisual)
+      );
+      const y = midY + bowCurve + standing;
+      if (i === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+  };
+
+  // Outer warm glow halo
+  c.strokeStyle = colorGlow;
+  c.lineWidth = lineWidth * 4.4;
+  c.globalAlpha = 0.24;
+  trace();
+  c.stroke();
+
+  // Crisp glowing string core
+  c.strokeStyle = colorCore;
+  c.lineWidth = lineWidth;
+  c.globalAlpha = 0.96;
+  trace();
+  c.stroke();
+  c.restore();
+}
+
+function drawCentRuler(c, padX, w, h, errCents) {
+  const span = w - padX * 2;
+  const rulerY = h - 18;
+  const maxShow = 120;
+  const mapX = cents => {
+    const clamped = Math.max(-maxShow, Math.min(maxShow, cents));
+    return padX + ((clamped + maxShow) / (maxShow * 2)) * span;
+  };
+
+  c.save();
+  c.strokeStyle = 'rgba(243, 238, 228, 0.2)';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(padX, rulerY);
+  c.lineTo(w - padX, rulerY);
+  c.stroke();
+
+  c.font = '600 11px system-ui, sans-serif';
+  c.textAlign = 'center';
+  for (const tick of [-100, -50, -25, 0, 25, 50, 100]) {
+    const tx = mapX(tick);
+    c.strokeStyle = tick === 0 ? 'rgba(247, 216, 139, 0.85)' : 'rgba(243, 238, 228, 0.28)';
+    c.beginPath();
+    c.moveTo(tx, rulerY - (tick === 0 ? 8 : 4));
+    c.lineTo(tx, rulerY + (tick === 0 ? 6 : 3));
+    c.stroke();
+    if (tick === 0 || Math.abs(tick) === 50 || Math.abs(tick) === 100) {
+      c.fillStyle = tick === 0 ? '#f7d88b' : 'rgba(166, 155, 141, 0.85)';
+      c.fillText(tick === 0 ? '0¢' : `${tick > 0 ? '+' : ''}${tick}`, tx, rulerY - 12);
+    }
+  }
+
+  // Player error marker triangle
+  const px = mapX(errCents);
+  const absErr = Math.abs(errCents);
+  c.fillStyle = absErr <= 1.8 ? '#f7d88b' : absErr <= 10 ? '#9be0cf' : '#6fb8b0';
+  c.beginPath();
+  c.moveTo(px, rulerY - 1);
+  c.lineTo(px - 6, rulerY - 11);
+  c.lineTo(px + 6, rulerY - 11);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+let lastFrameTs = performance.now();
+function renderFrame(ts) {
+  const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+  lastFrameTs = ts;
+  const t = ts / 1000;
+
+  // Decay energies smoothly
+  targetPulse = Math.max(0, targetPulse - dt * 0.65);
+  revealPulse = Math.max(0, revealPulse - dt * 0.24);
+  pluckEnergy = Math.max(0, pluckEnergy - dt * (phase === 'reveal' ? 0.14 : 0.65));
+
+  if (ctx2d && challenge) {
+    ctx2d.save();
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = canvasWidth;
+    const h = canvasHeight;
+    const midY = h * 0.48;
+    ctx2d.clearRect(0, 0, w, h);
+
+    const padX = drawSoundboard(ctx2d, w, h, midY);
+    const gaugeW = Math.max(1.8, challenge.gauge * 0.85);
+
+    if (targetPulse > 0.01 && !reducedMotion) {
+      const ringR = Math.min(w, h) * (0.16 + (1 - targetPulse) * 0.36);
+      ctx2d.save();
+      ctx2d.strokeStyle = `rgba(229, 166, 84, ${targetPulse * 0.55})`;
+      ctx2d.lineWidth = 2.2;
+      ctx2d.beginPath();
+      ctx2d.arc(w / 2, midY, ringR, 0, Math.PI * 2);
+      ctx2d.stroke();
+      ctx2d.restore();
+    }
+
+    if (phase !== 'reveal') {
+      // Subtle position slider dot mapped relative to blind randomized centerOffset
+      const normSlider = (playerCents - challenge.minCents) / (challenge.maxCents - challenge.minCents);
+      const sx = padX + Math.max(0, Math.min(1, normSlider)) * (w - padX * 2);
+      const railY = h - 22;
+
+      ctx2d.save();
+      ctx2d.strokeStyle = 'rgba(111, 184, 176, 0.2)';
+      ctx2d.lineWidth = 2;
+      ctx2d.lineCap = 'round';
+      ctx2d.beginPath();
+      ctx2d.moveTo(padX, railY);
+      ctx2d.lineTo(w - padX, railY);
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = fineLocked ? '#b8ead6' : '#6fb8b0';
+      ctx2d.beginPath();
+      ctx2d.arc(sx, railY, activeDrag ? 7 : 5.5, 0, Math.PI * 2);
+      ctx2d.fill();
+      ctx2d.restore();
+
+      const vib = reducedMotion ? 0 : (pluckEnergy * 24 + (activeDrag ? 4.5 : 0.8));
+      const visualSpeed = 2.0 + ((playerCents - challenge.minCents) / 560) * 1.4;
+      drawStringCurve(
+        ctx2d, padX, w, midY, vib, visualSpeed,
+        t * (28 + (playerCents - challenge.minCents) * 0.03),
+        activeDrag ? '#a7ece3' : '#7fd0c7',
+        '#6fb8b0',
+        gaugeW,
+        reducedMotion ? 0 : dragBend,
+        pluckPos
+      );
+    } else if (lastResult) {
+      // Beat frequency visual superposition reveal!
+      const absErr = Math.abs(lastResult.centsError);
+      const beatHz = Math.min(16, lastResult.beatHz);
+      const fused = absErr <= 1.8;
+
+      if (fused) {
+        // Serene harmonic fusion: one unified luminous golden-emerald line + halo
+        const glowPulse = reducedMotion ? 0.5 : (0.45 + 0.2 * Math.sin(t * 2.4));
+        const halo = ctx2d.createRadialGradient(w / 2, midY, 4, w / 2, midY, Math.min(w, h) * 0.44);
+        halo.addColorStop(0, `rgba(247, 216, 139, ${0.28 * glowPulse})`);
+        halo.addColorStop(0.5, `rgba(184, 234, 214, ${0.14 * glowPulse})`);
+        halo.addColorStop(1, 'rgba(184, 234, 214, 0)');
+        ctx2d.fillStyle = halo;
+        ctx2d.fillRect(0, 0, w, h);
+
+        drawStringCurve(
+          ctx2d, padX, w, midY,
+          reducedMotion ? 0 : 1.8 * Math.max(0.15, pluckEnergy),
+          1, t * 18,
+          '#fff2cc', '#f7d88b', gaugeW * 1.25
+        );
+      } else {
+        // Exact visual beat envelope pulsing at the audible beat rate df Hz!
+        const envBeat = Math.cos(Math.PI * beatHz * t);
+        const carrierAmp = reducedMotion ? 10 : (8 + pluckEnergy * 16 + Math.abs(envBeat) * 18);
+        const separation = Math.min(34, 4 + absErr * 0.34);
+
+        // Bronze target string
+        drawStringCurve(
+          ctx2d, padX, w, midY - separation * 0.14 * (reducedMotion ? 1 : envBeat),
+          carrierAmp * 0.52, 2.0, t * 24,
+          '#f2c179', '#e5a654', gaugeW * 0.92
+        );
+
+        // Seafoam player string oscillating out of phase at df
+        drawStringCurve(
+          ctx2d, padX, w, midY + separation * 0.14 * (reducedMotion ? 1 : envBeat),
+          carrierAmp * 0.52, 2.0, t * (24 + beatHz * 0.8),
+          '#8fe0d6', '#6fb8b0', gaugeW * 0.92
+        );
+
+        // Combined interference envelope glow curve
+        ctx2d.save();
+        ctx2d.strokeStyle = `rgba(247, 216, 139, ${0.28 + 0.42 * Math.abs(envBeat)})`;
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        const span = w - padX * 2;
+        for (let i = 0; i <= 100; i++) {
+          const u = i / 100;
+          const x = padX + u * span;
+          const y = midY + Math.sin(u * Math.PI) * envBeat * carrierAmp * 0.85 * Math.sin(u * Math.PI * 2 + t * 4);
+          if (i === 0) ctx2d.moveTo(x, y);
+          else ctx2d.lineTo(x, y);
+        }
+        ctx2d.stroke();
+        ctx2d.restore();
+      }
+
+      drawCentRuler(ctx2d, padX, w, h, lastResult.centsError);
+    }
+
+    ctx2d.restore();
+  }
+  requestAnimationFrame(renderFrame);
+}
+
+// 9:16 Pitch Radar Poster Generator (1080×1920 crisp PNG + preview)
+function drawRadarCard(canvas, summary) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const s = w / 1080; // Scale uniformly for both 540×960 preview and 1080×1920 export
+  const c = canvas.getContext('2d');
+  c.save();
+  c.scale(s, s);
+
+  // Warm ebony studio poster backdrop
+  const bg = c.createLinearGradient(0, 0, 0, 1920);
+  bg.addColorStop(0, '#1d1814');
+  bg.addColorStop(0.45, '#12100e');
+  bg.addColorStop(1, '#191410');
+  c.fillStyle = bg;
+  c.fillRect(0, 0, 1080, 1920);
+
+  // Subtle brass frame
+  c.strokeStyle = 'rgba(229, 166, 84, 0.28)';
+  c.lineWidth = 3;
+  c.strokeRect(48, 48, 984, 1824);
+
+  // Top header
+  c.textAlign = 'center';
+  c.fillStyle = '#e5a654';
+  c.font = '700 32px system-ui, sans-serif';
+  c.fillText('PITCH SNIPE', 540, 134);
+
+  c.fillStyle = '#a69b8d';
+  c.font = '500 26px system-ui, sans-serif';
+  c.fillText(`${tr('cardSubtitle')} · ${summary.dateKey}`, 540, 184);
+
+  // Big hero average error
+  c.fillStyle = summary.avgCents <= 6 ? '#f7d88b' : '#f3eee4';
+  c.font = '700 124px system-ui, sans-serif';
+  c.fillText(`±${summary.avgCents.toFixed(1)}¢`, 540, 336);
+
+  c.fillStyle = '#a69b8d';
+  c.font = '600 28px system-ui, sans-serif';
+  c.fillText(tr('cardAvg'), 540, 404);
+
+  // Rank pill
+  const rankText = `${tr(summary.rank.rankKey)} · ${summary.totalPoints} ${tr('cardPts')}`;
+  c.font = '700 34px system-ui, sans-serif';
+  const pillW = Math.min(820, Math.max(360, c.measureText(rankText).width + 80));
+  c.fillStyle = 'rgba(229, 166, 84, 0.16)';
+  c.strokeStyle = 'rgba(229, 166, 84, 0.6)';
+  c.lineWidth = 2.5;
+  c.beginPath();
+  if (c.roundRect) c.roundRect(540 - pillW / 2, 444, pillW, 74, 37);
+  else c.rect(540 - pillW / 2, 444, pillW, 74);
+  c.fill();
+  c.stroke();
+  c.fillStyle = '#f7d88b';
+  c.fillText(rankText, 540, 493);
+
+  // 5-Axis Polar Pitch Accuracy Radar
+  const cx = 540;
+  const cy = 890;
+  const maxR = 310;
+  const maxCentsScale = 60; // Log-like mapping so small errors remain dramatic
+  const errToRadius = absErr => {
+    // 0¢ = center bullseye; 60¢+ = outer rim
+    const norm = Math.min(1, Math.sqrt(Math.max(0, absErr) / maxCentsScale));
+    return norm * maxR;
+  };
+
+  // Concentric rings
+  for (const ringCents of [5, 15, 30, 60]) {
+    const rr = errToRadius(ringCents);
+    c.strokeStyle = ringCents === 5 ? 'rgba(247, 216, 139, 0.52)' : 'rgba(243, 238, 228, 0.14)';
+    c.lineWidth = ringCents === 5 ? 2.5 : 1.5;
+    c.beginPath();
+    c.arc(cx, cy, rr, 0, Math.PI * 2);
+    c.stroke();
+
+    c.fillStyle = 'rgba(166, 155, 141, 0.72)';
+    c.font = '500 20px system-ui, sans-serif';
+    c.fillText(`±${ringCents}¢`, cx, cy - rr - 8);
+  }
+
+  // Center bullseye dot
+  c.fillStyle = '#f7d88b';
+  c.beginPath();
+  c.arc(cx, cy, 8, 0, Math.PI * 2);
+  c.fill();
+
+  // Spokes and plotted shot polygon
+  const pts = [];
+  for (let i = 0; i < 5; i++) {
+    const angle = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+    const xEnd = cx + Math.cos(angle) * maxR;
+    const yEnd = cy + Math.sin(angle) * maxR;
+    c.strokeStyle = 'rgba(243, 238, 228, 0.14)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(cx, cy);
+    c.lineTo(xEnd, yEnd);
+    c.stroke();
+
+    const r = summary.results[i];
+    if (r) {
+      const dist = errToRadius(Math.abs(r.centsError));
+      const px = cx + Math.cos(angle) * dist;
+      const py = cy + Math.sin(angle) * dist;
+      pts.push({ x: px, y: py, r, angle });
+    }
+
+    // Axis label outside rim
+    const lx = cx + Math.cos(angle) * (maxR + 46);
+    const ly = cy + Math.sin(angle) * (maxR + 46);
+    c.fillStyle = '#f3eee4';
+    c.font = '700 26px system-ui, sans-serif';
+    c.fillText(r ? r.noteName : `#${i + 1}`, lx, ly + 8);
+  }
+
+  if (pts.length >= 2) {
+    c.fillStyle = 'rgba(111, 184, 176, 0.24)';
+    c.strokeStyle = '#7fd0c7';
+    c.lineWidth = 4;
+    c.beginPath();
+    pts.forEach((p, i) => {
+      if (i === 0) c.moveTo(p.x, p.y);
+      else c.lineTo(p.x, p.y);
+    });
+    if (pts.length >= 3) c.closePath();
+    c.fill();
+    c.stroke();
+  }
+
+  for (const p of pts) {
+    const absErr = Math.abs(p.r.centsError);
+    c.fillStyle = absErr <= 2.5 ? '#f7d88b' : absErr <= 12 ? '#9ee5d7' : '#e5a654';
+    c.beginPath();
+    c.arc(p.x, p.y, 12, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#12100e';
+    c.lineWidth = 3;
+    c.stroke();
+  }
+
+  // 5-row tabular breakdown
+  const startY = 1295;
+  const rowH = 78;
+  summary.results.forEach((r, i) => {
+    const y = startY + i * rowH;
+    c.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.035)' : 'rgba(255, 255, 255, 0.015)';
+    c.fillRect(92, y, 896, 66);
+
+    const score = PitchCore.scoreFromAbsCents(Math.abs(r.centsError));
+    c.textAlign = 'left';
+    c.fillStyle = '#a69b8d';
+    c.font = '600 28px system-ui, sans-serif';
+    c.fillText(`${i + 1}`, 124, y + 43);
+
+    c.fillStyle = '#f3eee4';
+    c.font = '700 30px system-ui, sans-serif';
+    c.fillText(`${r.noteName}  (${r.targetHz.toFixed(1)} Hz)`, 180, y + 43);
+
+    c.textAlign = 'right';
+    c.fillStyle = Math.abs(r.centsError) <= 2.5 ? '#f7d88b' : '#9ee5d7';
+    c.font = '700 28px ui-monospace, SFMono-Regular, Consolas, monospace';
+    c.fillText(`${PitchCore.formatCents(r.centsError, true)}¢`, 728, y + 42);
+
+    c.fillStyle = '#a69b8d';
+    c.font = '600 25px system-ui, sans-serif';
+    c.fillText(`${r.beatHz.toFixed(1)} Hz · ${score.code}`, 958, y + 42);
+  });
+
+  // Footer
+  c.textAlign = 'center';
+  c.fillStyle = '#f3eee4';
+  c.font = '600 28px system-ui, sans-serif';
+  c.fillText(tr('cardCta'), 540, 1756);
+
+  c.fillStyle = '#a69b8d';
+  c.font = '500 24px ui-monospace, SFMono-Regular, Consolas, monospace';
+  c.fillText('peterkuo.github.io/pitch-snipe', 540, 1806);
+
+  c.fillStyle = '#8b8073';
+  c.font = '500 22px system-ui, sans-serif';
+  c.fillText(`${RELEASE} · Beta · by TaiOne`, 540, 1846);
+
+  c.restore();
+}
+
+function getShareUrl() {
+  return `${SHARE_BASE}?d=${activeDateKey}`;
+}
+
+function getReportText(summary) {
+  return PitchCore.formatEmojiReport(summary, {
+    title: tr('appTitle'),
+    avgLabel: tr('avgShort'),
+    rankLabel: tr(summary.rank.rankKey)
+  }, getShareUrl());
+}
+
+function openReportDialog() {
+  const summary = PitchCore.computeDailySummary(activeDateKey, dailyResults);
+  el('reportDate').textContent = summary.dateKey;
+  el('reportRankTitle').textContent = tr(summary.rank.rankKey);
+  el('reportAvgVal').textContent = `±${summary.avgCents.toFixed(1)}¢`;
+  el('reportBestVal').textContent = `±${summary.bestCents.toFixed(1)}¢`;
+  el('reportScoreVal').textContent = String(summary.totalPoints);
+  el('reportTextPreview').textContent = getReportText(summary);
+  drawRadarCard(el('radarPreview'), summary);
+  if (typeof reportDialog.showModal === 'function') reportDialog.showModal();
+}
+
+async function copyText(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {}
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+async function onCopyReport() {
+  const summary = PitchCore.computeDailySummary(activeDateKey, dailyResults);
+  const ok = await copyText(getReportText(summary));
+  showToast(ok ? 'toastCopied' : 'toastCopyFail');
+}
+
+function onDownloadCard() {
+  const summary = PitchCore.computeDailySummary(activeDateKey, dailyResults);
+  const off = document.createElement('canvas');
+  off.width = 1080;
+  off.height = 1920;
+  drawRadarCard(off, summary);
+
+  const finish = url => {
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `pitch-snipe-${activeDateKey}.png`);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('toastSaved');
+  };
+
+  if (typeof off.toBlob === 'function') {
+    off.toBlob(blob => {
+      if (!blob) {
+        finish(off.toDataURL('image/png'));
+        return;
+      }
+      const objUrl = URL.createObjectURL(blob);
+      finish(objUrl);
+      setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+    }, 'image/png');
+  } else {
+    finish(off.toDataURL('image/png'));
+  }
+}
+
+async function onShareReport() {
+  const summary = PitchCore.computeDailySummary(activeDateKey, dailyResults);
+  const text = getReportText(summary);
+  if (navigator.share && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: tr('appTitle'), text, url: getShareUrl() });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await onCopyReport();
+}
+
+// Language translation binding (all 18 webapp-kit languages supported)
+function translate() {
+  const code = currentLang();
+  const t = messages[code] || messages.en;
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  el('language').setAttribute('aria-label', t.language);
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  el('closeReport').setAttribute('aria-label', t.close);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key]) node.textContent = t[key];
+  }
+  updateMuteIcon();
+  if (challenge) renderReadouts();
+  if (reportDialog.open) openReportDialog();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(STORAGE_LANG, choice);
+    else localStorage.removeItem(STORAGE_LANG);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+// Wire controls
+el('help').onclick = () => {
+  audio.stopAll();
+  helpDialog.showModal();
+};
+el('mute').onclick = () => {
+  muted = !muted;
+  saveMute();
+  if (muted) audio.stopAll();
+  updateMuteIcon();
+};
+el('modeDaily').onclick = () => {
+  if (mode === 'daily') return;
+  mode = 'daily';
+  loadChallengeForCurrentState();
+};
+el('modePractice').onclick = () => {
+  if (mode === 'practice') return;
+  mode = 'practice';
+  loadChallengeForCurrentState();
+};
+el('reportBadgeBtn').onclick = () => openReportDialog();
+el('targetBtn').onclick = onPlayTarget;
+el('pluckBtn').onclick = onPluckYours;
+el('fineBtn').onclick = () => {
+  fineLocked = !fineLocked;
+  adaptiveGearLabel = fineLocked ? 'statusFine' : 'statusCoarse';
+  renderReadouts();
+};
+el('lockBtn').onclick = onLockIn;
+el('hearBlendBtn').onclick = () => {
+  if (lastResult) audio.playDualReveal(lastResult.targetHz, lastResult.playerHz);
+};
+el('nextBtn').onclick = onNext;
+el('copyReportBtn').onclick = onCopyReport;
+el('downloadCardBtn').onclick = onDownloadCard;
+el('shareBtn').onclick = onShareReport;
+el('practiceFromReportBtn').onclick = () => {
+  reportDialog.close();
+  mode = 'practice';
+  loadChallengeForCurrentState();
+  audio.playPluck(challenge.targetHz, true);
+  updateStatusText();
+};
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') audio.stopAll();
+});
+
+// Initialize
+loadChallengeForCurrentState();
+translate();
+resizeCanvas();
+requestAnimationFrame(renderFrame);
+</script>
+</body>
+</html>

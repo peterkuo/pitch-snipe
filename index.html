@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#151311">
+  <meta name="description" content="Pitch Snipe — Hear a target tone, slide a continuous virtual guitar string to match it by ear, then hear the acoustic beat frequency vanish to 0 cents.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pitch Snipe">
+  <meta property="og:description" content="Hear a target guitar tone, slide a continuous string to match it by ear, then hear the acoustic beat frequency vanish to 0 cents.">
+  <title>Pitch Snipe</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./pitch-core.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <strong dir="ltr" data-text="appTitle">Pitch Snipe</strong>
+        <span class="meta-line" dir="ltr"><small id="version"></small> · Beta · <span>by TaiOne</span></span>
+      </div>
+      <div class="header-actions">
+        <button id="mute" type="button" class="icon-btn" aria-label="Mute audio" aria-pressed="false">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7M18.8 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" hidden>
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="status-strip" aria-label="Session status">
+      <div class="mode-toggle" role="group" aria-label="Game mode">
+        <button id="modeDaily" type="button" class="seg active" data-text="modeDaily" aria-pressed="true">Daily 5</button>
+        <button id="modePractice" type="button" class="seg" data-text="modePractice" aria-pressed="false">Practice</button>
+      </div>
+      <div class="round-info">
+        <div id="pips" class="pips" aria-hidden="true"></div>
+        <span id="roundLabel" class="round-label tabular">1/5</span>
+        <span id="avgBadge" class="avg-badge tabular">—</span>
+        <button id="reportBadgeBtn" type="button" class="mini-btn" data-text="viewReport" hidden>Report</button>
+      </div>
+    </section>
+
+    <section id="stage" class="stage" aria-label="Interactive guitar string">
+      <div class="stage-top">
+        <span id="stringTag" class="stage-chip tabular" dir="ltr">String 3</span>
+        <span id="gearTag" class="stage-chip muted" data-text="statusCoarse">Adaptive gear</span>
+      </div>
+      <canvas id="stringCanvas" width="900" height="420" role="slider" tabindex="0" aria-label="Guitar string pitch slider" aria-valuemin="-280" aria-valuemax="280" aria-valuenow="0"></canvas>
+      <div class="stage-bottom">
+        <p id="statusLine" class="status-line" role="status" aria-live="polite" data-text="statusReady">Listen to the target, then slide the string.</p>
+        <p id="dragHint" class="drag-hint" data-text="dragHint">Slide left/right or up/down · Slowly for micro-tuning · Release to pluck</p>
+      </div>
+    </section>
+
+    <section class="readout-strip" aria-live="polite">
+      <div class="metric">
+        <span class="metric-label" data-text="targetLabel">Target</span>
+        <strong id="targetReadout" class="metric-value tabular" dir="ltr">??? Hz</strong>
+      </div>
+      <div class="metric metric-center">
+        <span class="metric-label" id="centerMetricLabel" data-text="errorLabel">Error</span>
+        <strong id="errorReadout" class="metric-value metric-big tabular" dir="ltr">—</strong>
+        <span id="tierBadge" class="tier-badge" hidden></span>
+      </div>
+      <div class="metric metric-end">
+        <span class="metric-label" id="rightMetricLabel" data-text="beatLabel">Beat</span>
+        <strong id="beatReadout" class="metric-value tabular" dir="ltr">— Hz</strong>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Tuning controls">
+      <div id="tuneDeck" class="deck">
+        <button id="targetBtn" type="button" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M8 5v14l11-7L8 5Z" fill="currentColor"/>
+          </svg>
+          <span data-text="btnTarget">Target</span>
+        </button>
+        <button id="pluckBtn" type="button" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M3 12c2.5-5 4.5-5 7 0s4.5 5 7 0 3.5-3 4 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          </svg>
+          <span data-text="btnPluck">Pluck</span>
+        </button>
+        <button id="fineBtn" type="button" class="btn btn-toggle" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span data-text="btnFine">Fine</span>
+        </button>
+        <button id="lockBtn" type="button" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/>
+            <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+          </svg>
+          <span data-text="btnLock">Lock In</span>
+        </button>
+      </div>
+      <div id="revealDeck" class="deck deck-reveal" hidden>
+        <button id="hearBlendBtn" type="button" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <span data-text="btnReplayBlend">Hear Beat</span>
+        </button>
+        <button id="nextBtn" type="button" class="btn btn-primary">
+          <span id="nextBtnLabel" data-text="btnNext">Next Tone</span>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="reportDialog" class="report-dialog" aria-labelledby="reportHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="reportHeading" data-text="reportTitle">Daily 5 Radar</h2>
+      <button id="closeReport" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="report-body">
+      <div class="report-visual">
+        <canvas id="radarPreview" width="540" height="960" aria-label="9:16 pitch accuracy radar card"></canvas>
+      </div>
+      <div class="report-summary">
+        <div class="report-rank">
+          <span id="reportDate" class="stage-chip tabular" dir="ltr">2026-12-25</span>
+          <strong id="reportRankTitle">Concert Tuner</strong>
+        </div>
+        <div class="report-stats">
+          <div>
+            <span data-text="reportAvg">Avg Error</span>
+            <strong id="reportAvgVal" class="tabular" dir="ltr">±0.0¢</strong>
+          </div>
+          <div>
+            <span data-text="reportBest">Best Shot</span>
+            <strong id="reportBestVal" class="tabular" dir="ltr">±0.0¢</strong>
+          </div>
+          <div>
+            <span data-text="reportScore">Score</span>
+            <strong id="reportScoreVal" class="tabular" dir="ltr">0</strong>
+          </div>
+        </div>
+        <pre id="reportTextPreview" class="report-pre" dir="ltr"></pre>
+        <div class="report-actions">
+          <button id="copyReportBtn" type="button" class="btn btn-primary" data-text="reportCopy">Copy Report</button>
+          <button id="downloadCardBtn" type="button" class="btn btn-secondary" data-text="reportDownload">Save 9:16 PNG</button>
+          <button id="shareBtn" type="button" class="btn btn-secondary" data-text="reportShare">Share</button>
+          <button id="practiceFromReportBtn" type="button" class="btn btn-ghost" data-text="reportPractice">Practice Mode</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <section class="help-intro">
+      <h3 data-text="howToPlayTitle">How to play</h3>
+      <p data-text="howToPlay"></p>
+      <p class="privacy-note" data-text="privacyNote"></p>
+    </section>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="pitch-snipe.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pitch-snipe&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
