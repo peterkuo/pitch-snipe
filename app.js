@@ -3,7 +3,7 @@
 const el = id => document.getElementById(id);
 const STORAGE_LANG = 'pitch-snipe.language';
 const STORAGE_MUTE = 'pitch-snipe.mute';
-const STORAGE_DAILY = 'pitch-snipe.daily.v1';
+const STORAGE_DAILY_LEGACY = 'pitch-snipe.daily.v1';
 const SHARE_BASE = 'https://peterkuo.github.io/pitch-snipe/';
 
 // Used by site.js canApplyUpdate() to prevent reload mid-round.
@@ -29,9 +29,12 @@ function tr(key) {
   return t[key] ?? messages.en[key] ?? key;
 }
 
-// Date key (supports ?d=YYYY-MM-DD for shared daily challenges)
+// Date key (supports ?d=YYYY-MM-DD for shared daily challenges, stored per date)
 const paramDate = new URLSearchParams(location.search).get('d');
-const activeDateKey = PitchCore.isValidDateKey(paramDate) ? paramDate : PitchCore.getTodayKey();
+const todayKey = PitchCore.getTodayKey();
+const activeDateKey = PitchCore.isValidDateKey(paramDate) ? paramDate : todayKey;
+const isArchiveDate = activeDateKey !== todayKey;
+const STORAGE_DAILY = 'pitch-snipe.daily.v1.' + activeDateKey;
 const dailyChallenges = PitchCore.getDailyChallenges(activeDateKey);
 
 // Persistent mute & daily progress
@@ -41,7 +44,11 @@ try { muted = localStorage.getItem(STORAGE_MUTE) === '1'; } catch {}
 let dailyResults = [];
 try {
   const raw = JSON.parse(localStorage.getItem(STORAGE_DAILY) || 'null');
-  const valid = PitchCore.validateSavedDaily(raw, activeDateKey);
+  let valid = PitchCore.validateSavedDaily(raw, activeDateKey);
+  if (!valid) {
+    const legacy = JSON.parse(localStorage.getItem(STORAGE_DAILY_LEGACY) || 'null');
+    valid = PitchCore.validateSavedDaily(legacy, activeDateKey);
+  }
   if (valid) dailyResults = valid.results;
 } catch {}
 
@@ -55,6 +62,8 @@ let challenge = null;
 let playerCents = 0;
 let lastResult = null;
 let hasMovedSinceLoad = false;
+let hasHeardTarget = false;
+let hasEverDragged = false;
 let targetPulse = 0;
 let revealPulse = 0;
 let pluckEnergy = 0;
@@ -63,6 +72,8 @@ let activeDrag = null;
 let dragBend = 0;
 let adaptiveGearLabel = 'statusCoarse';
 let toastTimer = null;
+let toastHideTimer = null;
+let muteAlertTimer = null;
 const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function saveDaily() {
@@ -84,17 +95,36 @@ function syncBusyFlag() {
   count = (phase === 'tuning' && hasMovedSinceLoad) ? 1 : 0;
 }
 
-// Toast helper (fixed overlay, zero layout shift)
+// Toast helper (Top Layer via Popover API when supported, zero layout shift)
 function showToast(keyOrText, raw = false) {
   const node = el('toast');
   node.textContent = raw ? keyOrText : tr(keyOrText);
-  node.hidden = false;
-  node.style.opacity = '1';
   clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  node.hidden = false;
+  if (typeof node.showPopover === 'function') {
+    try { node.showPopover(); } catch {}
+  }
+  node.style.opacity = '1';
   toastTimer = setTimeout(() => {
     node.style.opacity = '0';
-    setTimeout(() => { node.hidden = true; }, 220);
-  }, 1800);
+    toastHideTimer = setTimeout(() => {
+      if (typeof node.hidePopover === 'function') {
+        try { node.hidePopover(); } catch {}
+      }
+      node.hidden = true;
+    }, 220);
+  }, 1900);
+}
+
+function notifyMutedIfNeeded() {
+  if (!muted) return false;
+  showToast('toastMuted');
+  const btn = el('mute');
+  btn.classList.add('pulse-alert');
+  clearTimeout(muteAlertTimer);
+  muteAlertTimer = setTimeout(() => btn.classList.remove('pulse-alert'), 650);
+  return true;
 }
 
 // Pure WebAudio acoustic guitar synthesizer
@@ -280,14 +310,14 @@ const audio = (() => {
     // beat frequency interference stays unmistakable on speakers and headphones.
     spawnStringVoice(ac, targetHz, {
       gain: 0.28,
-      duration: 4.3,
+      duration: 5.5,
       sustain: true,
       pan: -0.06,
       bright: 1.0
     });
     spawnStringVoice(ac, playerHz, {
       gain: 0.28,
-      duration: 4.3,
+      duration: 5.5,
       sustain: true,
       pan: 0.06,
       bright: 1.0
@@ -406,20 +436,27 @@ function updateStatusText() {
     line.textContent = tr('statusPlayingTarget');
   } else if (phase === 'tuning') {
     line.textContent = tr('statusTuning');
+  } else if (!hasHeardTarget) {
+    line.textContent = tr('statusTapTarget');
   } else {
     line.textContent = tr('statusReady');
   }
   const gear = el('gearTag');
-  if (fineLocked) {
-    gear.textContent = tr('statusFine');
-    gear.className = 'stage-chip fine';
-  } else {
-    gear.textContent = tr(adaptiveGearLabel);
-    gear.className = 'stage-chip muted';
-  }
+  const isFineActive = fineLocked || adaptiveGearLabel === 'statusFine';
+  gear.textContent = tr(isFineActive ? 'statusFine' : 'statusCoarse');
+  gear.className = isFineActive ? 'stage-chip fine' : 'stage-chip muted';
 }
 
 function renderPips() {
+  const dateBadge = el('dateBadge');
+  if (mode === 'daily' && isArchiveDate) {
+    dateBadge.textContent = activeDateKey.slice(5);
+    dateBadge.title = activeDateKey;
+    dateBadge.hidden = false;
+  } else {
+    dateBadge.hidden = true;
+  }
+
   const pipsWrap = el('pips');
   pipsWrap.innerHTML = '';
   if (mode === 'daily') {
@@ -473,7 +510,10 @@ function renderReadouts() {
   if (phase === 'reveal' && lastResult) {
     const absErr = Math.abs(lastResult.centsError);
     stage.classList.add('revealed');
+    stage.classList.remove('needs-target');
     stage.classList.toggle('fused', absErr <= 1.8);
+    el('blindCue').hidden = true;
+    el('revealMetrics').hidden = false;
     targetNode.textContent = `${lastResult.noteName} · ${lastResult.targetHz.toFixed(1)} Hz`;
     errorNode.textContent = `${PitchCore.formatCents(lastResult.centsError, true)}¢`;
     errorNode.className = 'metric-value metric-big tabular' +
@@ -495,12 +535,18 @@ function renderReadouts() {
         : tr('btnNext');
   } else {
     stage.classList.remove('revealed', 'fused');
+    stage.classList.toggle('needs-target', phase === 'ready' && !hasHeardTarget);
+    const cue = el('blindCue');
+    cue.hidden = false;
+    cue.classList.toggle('heard', hasHeardTarget);
+    el('blindCueText').textContent = tr(hasHeardTarget ? 'blindCueTune' : 'blindCueListen');
+    el('revealMetrics').hidden = true;
     targetNode.textContent = '??? Hz';
     errorNode.textContent = '—';
     errorNode.className = 'metric-value metric-big tabular';
     beatNode.textContent = '— Hz';
     tierNode.hidden = true;
-    el('dragHint').hidden = false;
+    el('dragHint').hidden = hasEverDragged;
     el('tuneDeck').hidden = false;
     el('revealDeck').hidden = true;
   }
@@ -520,6 +566,7 @@ function loadChallengeForCurrentState() {
   audio.stopAll();
   lastResult = null;
   hasMovedSinceLoad = false;
+  hasHeardTarget = false;
   dragBend = 0;
   pluckEnergy = 0;
   targetPulse = 0;
@@ -532,6 +579,7 @@ function loadChallengeForCurrentState() {
       challenge = dailyChallenges[lastIdx];
       lastResult = dailyResults[lastIdx];
       playerCents = lastResult.centsError;
+      hasHeardTarget = true;
       phase = 'reveal';
       renderReadouts();
       return;
@@ -548,11 +596,17 @@ function loadChallengeForCurrentState() {
 
 // Actions
 function onPlayTarget() {
+  if (notifyMutedIfNeeded()) {
+    targetPulse = 0.6;
+    return;
+  }
+  hasHeardTarget = true;
   audio.playPluck(challenge.targetHz, true);
-  updateStatusText();
+  renderReadouts();
 }
 
 function onPluckYours() {
+  if (notifyMutedIfNeeded()) return;
   const f = playerFreq();
   audio.playPluck(f, false);
   pluckEnergy = 1.0;
@@ -603,8 +657,11 @@ function onNext() {
   }
   loadChallengeForCurrentState();
   // Auto-play the new target tone so flow feels silky and immediate
-  audio.playPluck(challenge.targetHz, true);
-  updateStatusText();
+  if (!muted) {
+    hasHeardTarget = true;
+    audio.playPluck(challenge.targetHz, true);
+    renderReadouts();
+  }
 }
 
 // Pointer tuning (horizontal OR vertical slide, velocity-adaptive coarse/fine damping)
@@ -622,6 +679,11 @@ stageEl.addEventListener('pointerdown', e => {
   if (phase === 'reveal' || e.button > 0) return;
   if (e.target.closest('button')) return;
   e.preventDefault();
+  if (notifyMutedIfNeeded()) return;
+  if (phase === 'ready' && !hasHeardTarget) {
+    onPlayTarget();
+    return;
+  }
   try { stageEl.setPointerCapture(e.pointerId); } catch {}
   const pos = pointerRatio(e.clientX, e.clientY);
   activeDrag = {
@@ -632,6 +694,7 @@ stageEl.addEventListener('pointerdown', e => {
     lastY: e.clientY,
     lastTime: performance.now(),
     movedPx: 0,
+    axis: null,
     width: pos.width,
     height: pos.height
   };
@@ -651,17 +714,29 @@ stageEl.addEventListener('pointermove', e => {
   const dy = e.clientY - activeDrag.lastY;
   const stepDist = Math.hypot(dx, dy);
 
-  // Dominant axis lets single-thumb players drag naturally left/right OR up/down.
-  // Rightward and upward both raise pitch; leftward and downward lower pitch.
-  const signedDelta = Math.abs(dx) >= Math.abs(dy) ? dx : -dy;
+  // Lock dominant axis after 6px to prevent diagonal 45° sign flips and span jumps.
+  const totalDx = e.clientX - activeDrag.startX;
+  const totalDy = e.clientY - activeDrag.startY;
+  if (!activeDrag.axis && Math.hypot(totalDx, totalDy) >= 6) {
+    activeDrag.axis = Math.abs(totalDx) >= Math.abs(totalDy) ? 'x' : 'y';
+  }
+  const signedDelta = activeDrag.axis === 'x'
+    ? dx
+    : activeDrag.axis === 'y'
+      ? -dy
+      : (dx - dy);
   const speed = stepDist / dt;
-  const stageSpan = Math.max(220, Math.abs(dx) >= Math.abs(dy) ? activeDrag.width : activeDrag.height * 1.15);
+  const stageSpan = Math.max(220, activeDrag.axis === 'y' ? activeDrag.height * 1.15 : activeDrag.width);
   const isFine = fineLocked || e.shiftKey;
   const deltaCents = PitchCore.applyVelocitySensitivity(signedDelta, speed, stageSpan, isFine);
 
   playerCents = PitchCore.clampPlayerCents(playerCents + deltaCents, challenge.centerOffset);
   if (stepDist > 1) hasMovedSinceLoad = true;
   activeDrag.movedPx += stepDist;
+  if (activeDrag.movedPx >= 6 && !hasEverDragged) {
+    hasEverDragged = true;
+    el('dragHint').hidden = true;
+  }
   activeDrag.lastX = e.clientX;
   activeDrag.lastY = e.clientY;
   activeDrag.lastTime = now;
@@ -695,9 +770,14 @@ stageEl.addEventListener('pointercancel', finishDrag);
 // Keyboard tuning accessibility
 stringCanvas.addEventListener('keydown', e => {
   if (phase === 'reveal') {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Enter') {
       e.preventDefault();
-      audio.playDualReveal(lastResult.targetHz, lastResult.playerHz);
+      onNext();
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      if (!notifyMutedIfNeeded() && lastResult) {
+        audio.playDualReveal(lastResult.targetHz, lastResult.playerHz);
+      }
     }
     return;
   }
@@ -1282,11 +1362,35 @@ function onDownloadCard() {
   }
 }
 
+function renderCardBlob(summary) {
+  return new Promise(resolve => {
+    const off = document.createElement('canvas');
+    off.width = 1080;
+    off.height = 1920;
+    drawRadarCard(off, summary);
+    if (typeof off.toBlob === 'function') {
+      off.toBlob(blob => resolve(blob || null), 'image/png');
+    } else {
+      resolve(null);
+    }
+  });
+}
+
 async function onShareReport() {
   const summary = PitchCore.computeDailySummary(activeDateKey, dailyResults);
   const text = getReportText(summary);
   if (navigator.share && typeof navigator.share === 'function') {
     try {
+      if (typeof navigator.canShare === 'function' && typeof File === 'function') {
+        const blob = await renderCardBlob(summary);
+        if (blob) {
+          const file = new File([blob], `pitch-snipe-${activeDateKey}.png`, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: tr('appTitle'), text, files: [file] });
+            return;
+          }
+        }
+      }
       await navigator.share({ title: tr('appTitle'), text, url: getShareUrl() });
       return;
     } catch (err) {
@@ -1357,6 +1461,7 @@ el('modePractice').onclick = () => {
   loadChallengeForCurrentState();
 };
 el('reportBadgeBtn').onclick = () => openReportDialog();
+el('blindCue').onclick = onPlayTarget;
 el('targetBtn').onclick = onPlayTarget;
 el('pluckBtn').onclick = onPluckYours;
 el('fineBtn').onclick = () => {
@@ -1366,6 +1471,7 @@ el('fineBtn').onclick = () => {
 };
 el('lockBtn').onclick = onLockIn;
 el('hearBlendBtn').onclick = () => {
+  if (notifyMutedIfNeeded()) return;
   if (lastResult) audio.playDualReveal(lastResult.targetHz, lastResult.playerHz);
 };
 el('nextBtn').onclick = onNext;
@@ -1376,8 +1482,11 @@ el('practiceFromReportBtn').onclick = () => {
   reportDialog.close();
   mode = 'practice';
   loadChallengeForCurrentState();
-  audio.playPluck(challenge.targetHz, true);
-  updateStatusText();
+  if (!muted) {
+    hasHeardTarget = true;
+    audio.playPluck(challenge.targetHz, true);
+    renderReadouts();
+  }
 };
 
 document.addEventListener('visibilitychange', () => {

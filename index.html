@@ -53,6 +53,7 @@
         <button id="modePractice" type="button" class="seg" data-text="modePractice" aria-pressed="false">Practice</button>
       </div>
       <div class="round-info">
+        <span id="dateBadge" class="date-badge tabular" dir="ltr" hidden></span>
         <div id="pips" class="pips" aria-hidden="true"></div>
         <span id="roundLabel" class="round-label tabular">1/5</span>
         <span id="avgBadge" class="avg-badge tabular">—</span>
@@ -73,18 +74,26 @@
     </section>
 
     <section class="readout-strip" aria-live="polite">
-      <div class="metric">
-        <span class="metric-label" data-text="targetLabel">Target</span>
-        <strong id="targetReadout" class="metric-value tabular" dir="ltr">??? Hz</strong>
-      </div>
-      <div class="metric metric-center">
-        <span class="metric-label" id="centerMetricLabel" data-text="errorLabel">Error</span>
-        <strong id="errorReadout" class="metric-value metric-big tabular" dir="ltr">—</strong>
-        <span id="tierBadge" class="tier-badge" hidden></span>
-      </div>
-      <div class="metric metric-end">
-        <span class="metric-label" id="rightMetricLabel" data-text="beatLabel">Beat</span>
-        <strong id="beatReadout" class="metric-value tabular" dir="ltr">— Hz</strong>
+      <button id="blindCue" type="button" class="blind-cue">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M8 5v14l11-7L8 5Z" fill="currentColor"/>
+        </svg>
+        <span id="blindCueText" data-text="blindCueListen">Tap to hear target tone first</span>
+      </button>
+      <div id="revealMetrics" class="reveal-metrics" hidden>
+        <div class="metric">
+          <span class="metric-label" data-text="targetLabel">Target</span>
+          <strong id="targetReadout" class="metric-value tabular" dir="ltr">??? Hz</strong>
+        </div>
+        <div class="metric metric-center">
+          <span class="metric-label" id="centerMetricLabel" data-text="errorLabel">Offset</span>
+          <strong id="errorReadout" class="metric-value metric-big tabular" dir="ltr">—</strong>
+          <span id="tierBadge" class="tier-badge" hidden></span>
+        </div>
+        <div class="metric metric-end">
+          <span class="metric-label" id="rightMetricLabel" data-text="beatLabel">Beat</span>
+          <strong id="beatReadout" class="metric-value tabular" dir="ltr">— Hz</strong>
+        </div>
       </div>
     </section>
 
@@ -134,7 +143,7 @@
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog id="reportDialog" class="report-dialog" aria-labelledby="reportHeading">
     <form method="dialog" class="dialog-head">
@@ -164,13 +173,16 @@
             <strong id="reportScoreVal" class="tabular" dir="ltr">0</strong>
           </div>
         </div>
-        <pre id="reportTextPreview" class="report-pre" dir="ltr"></pre>
         <div class="report-actions">
           <button id="copyReportBtn" type="button" class="btn btn-primary" data-text="reportCopy">Copy Report</button>
           <button id="downloadCardBtn" type="button" class="btn btn-secondary" data-text="reportDownload">Save 9:16 PNG</button>
           <button id="shareBtn" type="button" class="btn btn-secondary" data-text="reportShare">Share</button>
           <button id="practiceFromReportBtn" type="button" class="btn btn-ghost" data-text="reportPractice">Practice Mode</button>
         </div>
+        <details class="report-text-details">
+          <summary data-text="reportTextToggle">View text report</summary>
+          <pre id="reportTextPreview" class="report-pre" dir="ltr"></pre>
+        </details>
       </div>
     </div>
   </dialog>

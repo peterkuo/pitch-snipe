@@ -152,6 +152,12 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   color: var(--accent);
 }
 
+.icon-btn.pulse-alert {
+  border-color: var(--fusion);
+  color: var(--fusion);
+  box-shadow: 0 0 0 4px #e5a65440;
+}
+
 #language {
   min-width: 82px;
   max-width: 118px;
@@ -203,9 +209,20 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .round-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   flex-wrap: wrap;
+}
+
+.date-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e5a6541f;
+  border: 1px solid #e5a65466;
+  color: var(--accent);
+  white-space: nowrap;
 }
 
 .pips {
@@ -279,6 +296,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-color: #e5a65466;
 }
 
+.stage.needs-target {
+  border-color: #e5a65477;
+  box-shadow: inset 0 0 28px #e5a65414, 0 18px 40px #00000055;
+}
+
 .stage.fused {
   border-color: #f7d88baa;
   box-shadow: inset 0 0 36px #f7d88b1c, 0 18px 40px #00000055;
@@ -338,16 +360,55 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   color: var(--muted);
 }
 
-/* Readout strip */
+/* Readout strip (fixed min-height prevents layout shift between blind cue & reveal metrics) */
 .readout-strip {
-  display: grid;
-  grid-template-columns: 1fr minmax(108px, 1.3fr) 1fr;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  min-height: 74px;
   padding: 10px 14px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.blind-cue {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  border: 1px dashed #e5a65455;
+  background: #e5a6540d;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.blind-cue svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.blind-cue.heard {
+  border-style: solid;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.reveal-metrics {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr minmax(108px, 1.3fr) 1fr;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -463,15 +524,15 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-color: var(--line);
 }
 
-/* Toast (never shifts layout) */
+/* Toast (Top Layer via Popover API, never shifts layout) */
 .toast {
   position: fixed;
-  inset-inline: 0;
-  bottom: max(20px, env(safe-area-inset-bottom, 0px) + 12px);
-  margin-inline: auto;
+  inset: auto 0 max(20px, env(safe-area-inset-bottom, 0px) + 12px) 0;
+  margin: 0 auto;
   width: fit-content;
   max-width: calc(100vw - 28px);
   padding: 10px 18px;
+  border: 0;
   border-radius: 999px;
   background: #f3eee4;
   color: #151311;
@@ -621,6 +682,26 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-stats span { font-size: 0.72rem; color: var(--muted); }
 .report-stats strong { font-size: 1rem; }
 
+.report-text-details {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+.report-text-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.report-text-details[open] summary {
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
 .report-pre {
   margin: 0;
   padding: 10px 12px;
@@ -647,14 +728,18 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .icon-btn { width: 44px; height: 44px; }
   .deck { grid-template-columns: 1fr 1fr 1fr; }
   .deck #lockBtn { grid-column: 1 / -1; min-height: 54px; font-size: 1rem; }
-  .readout-strip { padding: 8px 10px; }
+  .readout-strip { padding: 8px 10px; min-height: 68px; }
   .stage { min-height: 205px; }
-  .report-body { grid-template-columns: 1fr; }
-  .report-visual { max-width: 185px; }
+  .report-body { grid-template-columns: 1fr; gap: 12px; }
+  .report-visual { max-width: 132px; }
+  .report-summary { gap: 10px; }
 }
 
 @media (max-width: 390px) {
-  .seg { padding: 4px 9px; font-size: 0.8rem; }
+  .seg { padding: 4px 8px; font-size: 0.78rem; }
+  .round-info { gap: 5px; }
+  .avg-badge { padding: 2px 6px; font-size: 0.76rem; }
+  .mini-btn { padding: 4px 8px; font-size: 0.76rem; }
   .meta-line { font-size: 0.68rem; }
 }
 
@@ -697,6 +782,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
         <button id="modePractice" type="button" class="seg" data-text="modePractice" aria-pressed="false">Practice</button>
       </div>
       <div class="round-info">
+        <span id="dateBadge" class="date-badge tabular" dir="ltr" hidden></span>
         <div id="pips" class="pips" aria-hidden="true"></div>
         <span id="roundLabel" class="round-label tabular">1/5</span>
         <span id="avgBadge" class="avg-badge tabular">—</span>
@@ -717,18 +803,26 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </section>
 
     <section class="readout-strip" aria-live="polite">
-      <div class="metric">
-        <span class="metric-label" data-text="targetLabel">Target</span>
-        <strong id="targetReadout" class="metric-value tabular" dir="ltr">??? Hz</strong>
-      </div>
-      <div class="metric metric-center">
-        <span class="metric-label" id="centerMetricLabel" data-text="errorLabel">Error</span>
-        <strong id="errorReadout" class="metric-value metric-big tabular" dir="ltr">—</strong>
-        <span id="tierBadge" class="tier-badge" hidden></span>
-      </div>
-      <div class="metric metric-end">
-        <span class="metric-label" id="rightMetricLabel" data-text="beatLabel">Beat</span>
-        <strong id="beatReadout" class="metric-value tabular" dir="ltr">— Hz</strong>
+      <button id="blindCue" type="button" class="blind-cue">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M8 5v14l11-7L8 5Z" fill="currentColor"/>
+        </svg>
+        <span id="blindCueText" data-text="blindCueListen">Tap to hear target tone first</span>
+      </button>
+      <div id="revealMetrics" class="reveal-metrics" hidden>
+        <div class="metric">
+          <span class="metric-label" data-text="targetLabel">Target</span>
+          <strong id="targetReadout" class="metric-value tabular" dir="ltr">??? Hz</strong>
+        </div>
+        <div class="metric metric-center">
+          <span class="metric-label" id="centerMetricLabel" data-text="errorLabel">Offset</span>
+          <strong id="errorReadout" class="metric-value metric-big tabular" dir="ltr">—</strong>
+          <span id="tierBadge" class="tier-badge" hidden></span>
+        </div>
+        <div class="metric metric-end">
+          <span class="metric-label" id="rightMetricLabel" data-text="beatLabel">Beat</span>
+          <strong id="beatReadout" class="metric-value tabular" dir="ltr">— Hz</strong>
+        </div>
       </div>
     </section>
 
@@ -778,7 +872,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     </section>
   </main>
 
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite" hidden></div>
 
   <dialog id="reportDialog" class="report-dialog" aria-labelledby="reportHeading">
     <form method="dialog" class="dialog-head">
@@ -808,13 +902,16 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             <strong id="reportScoreVal" class="tabular" dir="ltr">0</strong>
           </div>
         </div>
-        <pre id="reportTextPreview" class="report-pre" dir="ltr"></pre>
         <div class="report-actions">
           <button id="copyReportBtn" type="button" class="btn btn-primary" data-text="reportCopy">Copy Report</button>
           <button id="downloadCardBtn" type="button" class="btn btn-secondary" data-text="reportDownload">Save 9:16 PNG</button>
           <button id="shareBtn" type="button" class="btn btn-secondary" data-text="reportShare">Share</button>
           <button id="practiceFromReportBtn" type="button" class="btn btn-ghost" data-text="reportPractice">Practice Mode</button>
         </div>
+        <details class="report-text-details">
+          <summary data-text="reportTextToggle">View text report</summary>
+          <pre id="reportTextPreview" class="report-pre" dir="ltr"></pre>
+        </details>
       </div>
     </div>
   </dialog>
@@ -859,7 +956,7 @@ SOFTWARE.</pre></details>
     </footer>
   </dialog>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1437,17 +1534,20 @@ const uiStrings = {
     stringLabel: 'String',
     avgShort: 'Avg',
     statusReady: 'Listen to the target, then slide the string.',
+    statusTapTarget: 'Tap the string or Target to hear the pitch first.',
     statusPlayingTarget: 'Target ringing…',
     statusTuning: 'Slide to match by ear.',
     statusFine: 'Fine gear · ¼×',
-    statusCoarse: 'Adaptive gear',
+    statusCoarse: 'Smooth gear',
     statusLocked: 'Beat frequency reveal',
     dragHint: 'Slide left/right or up/down · Slowly for micro-tuning · Release to pluck',
+    blindCueListen: 'Tap to hear target tone first',
+    blindCueTune: 'Blind tuning · Match by ear, then Lock In',
     targetBlind: 'Target: ??? Hz',
     yoursBlind: 'Yours: hidden',
     targetLabel: 'Target',
     yoursLabel: 'Yours',
-    errorLabel: 'Error',
+    errorLabel: 'Offset',
     beatLabel: 'Beat',
     beatStill: 'Still · fused',
     centsUnit: '¢',
@@ -1479,9 +1579,11 @@ const uiStrings = {
     reportDownload: 'Save 9:16 PNG',
     reportShare: 'Share',
     reportPractice: 'Practice Mode',
+    reportTextToggle: 'View text report',
     toastCopied: 'Report copied',
     toastSaved: '9:16 card saved',
     toastCopyFail: 'Copy unavailable',
+    toastMuted: 'Audio is muted — tap speaker to unmute',
     howToPlayTitle: 'How to play',
     howToPlay: 'Hear the plucked target tone, then drag the central guitar string continuously to match it by ear. Slow movements automatically engage precision micro-tuning (or toggle Fine ¼×). Press Lock In to hear both tones together: the closer you are to 0¢, the slower the acoustic beat wobble becomes until both waves fuse into a single glowing line.',
     privacyNote: '100% local & offline-ready. Pure WebAudio synthesis — no audio files, no microphone access, no uploads.',
@@ -1502,17 +1604,20 @@ const uiStrings = {
     stringLabel: '弦',
     avgShort: '均差',
     statusReady: '先聽目標撥弦，再滑動中央吉他弦盲調。',
+    statusTapTarget: '先點擊琴弦或「目標音」，聽一次本題目標音。',
     statusPlayingTarget: '目標音播放中…',
     statusTuning: '靠耳朵滑動調到完全一致。',
     statusFine: '精調模式 · ¼×',
-    statusCoarse: '自適應阻尼',
+    statusCoarse: '自適應調音',
     statusLocked: '拍頻歸零揭曉',
     dragHint: '單指左右或上下滑動 · 慢滑自動精調 · 放開即撥弦',
+    blindCueListen: '點此或撥動琴弦，先聽本題目標音',
+    blindCueTune: '盲調中 · 靠耳朵對齊音高後按下鎖定',
     targetBlind: '目標：??? Hz',
     yoursBlind: '你的：盲調中',
     targetLabel: '目標音',
     yoursLabel: '你的調音',
-    errorLabel: '誤差',
+    errorLabel: '偏差',
     beatLabel: '拍頻',
     beatStill: '靜止融合',
     centsUnit: '¢',
@@ -1544,9 +1649,11 @@ const uiStrings = {
     reportDownload: '下載 9:16 成績卡',
     reportShare: '分享',
     reportPractice: '繼續自由練習',
+    reportTextToggle: '檢視文字戰報',
     toastCopied: '已複製戰報與連結',
     toastSaved: '已匯出 9:16 成績卡',
     toastCopyFail: '無法自動複製',
+    toastMuted: '目前為靜音，點擊右上角開啟聲音',
     howToPlayTitle: '玩法說明',
     howToPlay: '每回合先播放一個連續頻率的吉他目標音，接著單指滑動畫面中央的發光吉他弦，靠耳朵盲調到一致。慢滑會自動切換為微調阻尼（也可開啟「精調 ¼×」），按下「鎖定」後同時播放兩音：越接近 ±0 cent，「嗡—嗡—」拍頻波動就會靜止融合為一條發光直線。',
     privacyNote: '純本機執行與離線可用。採用純 WebAudio 物理泛音合成，無外部音檔、不開麥克風、不上傳任何資料。',
@@ -1567,17 +1674,20 @@ const uiStrings = {
     stringLabel: '弦',
     avgShort: '均差',
     statusReady: '先听目标拨弦，再滑动中央吉他弦盲调。',
+    statusTapTarget: '先点击琴弦或“目标音”，听一次本题目标音。',
     statusPlayingTarget: '目标音播放中…',
     statusTuning: '靠耳朵滑动调到完全一致。',
     statusFine: '精调模式 · ¼×',
-    statusCoarse: '自适应阻尼',
+    statusCoarse: '自适应调音',
     statusLocked: '拍频归零揭晓',
     dragHint: '单指左右或上下滑动 · 慢滑自动精调 · 放开即拨弦',
+    blindCueListen: '点此或拨动琴弦，先听本题目标音',
+    blindCueTune: '盲调中 · 靠耳朵对齐音高后按下锁定',
     targetBlind: '目标：??? Hz',
     yoursBlind: '你的：盲调中',
     targetLabel: '目标音',
     yoursLabel: '你的调音',
-    errorLabel: '误差',
+    errorLabel: '偏差',
     beatLabel: '拍频',
     beatStill: '静止融合',
     btnTarget: '目标音',
@@ -1608,9 +1718,11 @@ const uiStrings = {
     reportDownload: '下载 9:16 成绩卡',
     reportShare: '分享',
     reportPractice: '继续自由练习',
+    reportTextToggle: '查看文字战报',
     toastCopied: '已复制战报与链接',
     toastSaved: '已导出 9:16 成绩卡',
     toastCopyFail: '无法自动复制',
+    toastMuted: '当前为静音，点击右上角开启声音',
     howToPlayTitle: '玩法说明',
     howToPlay: '每回合先播放目标吉他音，再单指滑动中央琴弦靠耳朵盲调。慢滑自动进入精调阻尼，锁定后同时播放两音，听拍频波动静止融合。',
     privacyNote: '纯本地运行，支持离线。纯 WebAudio 合成，无外部音频，不上传任何数据。',
@@ -2028,7 +2140,7 @@ if (typeof module !== 'undefined') module.exports = PitchCore;
 const el = id => document.getElementById(id);
 const STORAGE_LANG = 'pitch-snipe.language';
 const STORAGE_MUTE = 'pitch-snipe.mute';
-const STORAGE_DAILY = 'pitch-snipe.daily.v1';
+const STORAGE_DAILY_LEGACY = 'pitch-snipe.daily.v1';
 const SHARE_BASE = 'https://peterkuo.github.io/pitch-snipe/';
 
 // Used by site.js canApplyUpdate() to prevent reload mid-round.
@@ -2054,9 +2166,12 @@ function tr(key) {
   return t[key] ?? messages.en[key] ?? key;
 }
 
-// Date key (supports ?d=YYYY-MM-DD for shared daily challenges)
+// Date key (supports ?d=YYYY-MM-DD for shared daily challenges, stored per date)
 const paramDate = new URLSearchParams(location.search).get('d');
-const activeDateKey = PitchCore.isValidDateKey(paramDate) ? paramDate : PitchCore.getTodayKey();
+const todayKey = PitchCore.getTodayKey();
+const activeDateKey = PitchCore.isValidDateKey(paramDate) ? paramDate : todayKey;
+const isArchiveDate = activeDateKey !== todayKey;
+const STORAGE_DAILY = 'pitch-snipe.daily.v1.' + activeDateKey;
 const dailyChallenges = PitchCore.getDailyChallenges(activeDateKey);
 
 // Persistent mute & daily progress
@@ -2066,7 +2181,11 @@ try { muted = localStorage.getItem(STORAGE_MUTE) === '1'; } catch {}
 let dailyResults = [];
 try {
   const raw = JSON.parse(localStorage.getItem(STORAGE_DAILY) || 'null');
-  const valid = PitchCore.validateSavedDaily(raw, activeDateKey);
+  let valid = PitchCore.validateSavedDaily(raw, activeDateKey);
+  if (!valid) {
+    const legacy = JSON.parse(localStorage.getItem(STORAGE_DAILY_LEGACY) || 'null');
+    valid = PitchCore.validateSavedDaily(legacy, activeDateKey);
+  }
   if (valid) dailyResults = valid.results;
 } catch {}
 
@@ -2080,6 +2199,8 @@ let challenge = null;
 let playerCents = 0;
 let lastResult = null;
 let hasMovedSinceLoad = false;
+let hasHeardTarget = false;
+let hasEverDragged = false;
 let targetPulse = 0;
 let revealPulse = 0;
 let pluckEnergy = 0;
@@ -2088,6 +2209,8 @@ let activeDrag = null;
 let dragBend = 0;
 let adaptiveGearLabel = 'statusCoarse';
 let toastTimer = null;
+let toastHideTimer = null;
+let muteAlertTimer = null;
 const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function saveDaily() {
@@ -2109,17 +2232,36 @@ function syncBusyFlag() {
   count = (phase === 'tuning' && hasMovedSinceLoad) ? 1 : 0;
 }
 
-// Toast helper (fixed overlay, zero layout shift)
+// Toast helper (Top Layer via Popover API when supported, zero layout shift)
 function showToast(keyOrText, raw = false) {
   const node = el('toast');
   node.textContent = raw ? keyOrText : tr(keyOrText);
-  node.hidden = false;
-  node.style.opacity = '1';
   clearTimeout(toastTimer);
+  clearTimeout(toastHideTimer);
+  node.hidden = false;
+  if (typeof node.showPopover === 'function') {
+    try { node.showPopover(); } catch {}
+  }
+  node.style.opacity = '1';
   toastTimer = setTimeout(() => {
     node.style.opacity = '0';
-    setTimeout(() => { node.hidden = true; }, 220);
-  }, 1800);
+    toastHideTimer = setTimeout(() => {
+      if (typeof node.hidePopover === 'function') {
+        try { node.hidePopover(); } catch {}
+      }
+      node.hidden = true;
+    }, 220);
+  }, 1900);
+}
+
+function notifyMutedIfNeeded() {
+  if (!muted) return false;
+  showToast('toastMuted');
+  const btn = el('mute');
+  btn.classList.add('pulse-alert');
+  clearTimeout(muteAlertTimer);
+  muteAlertTimer = setTimeout(() => btn.classList.remove('pulse-alert'), 650);
+  return true;
 }
 
 // Pure WebAudio acoustic guitar synthesizer
@@ -2305,14 +2447,14 @@ const audio = (() => {
     // beat frequency interference stays unmistakable on speakers and headphones.
     spawnStringVoice(ac, targetHz, {
       gain: 0.28,
-      duration: 4.3,
+      duration: 5.5,
       sustain: true,
       pan: -0.06,
       bright: 1.0
     });
     spawnStringVoice(ac, playerHz, {
       gain: 0.28,
-      duration: 4.3,
+      duration: 5.5,
       sustain: true,
       pan: 0.06,
       bright: 1.0
@@ -2431,20 +2573,27 @@ function updateStatusText() {
     line.textContent = tr('statusPlayingTarget');
   } else if (phase === 'tuning') {
     line.textContent = tr('statusTuning');
+  } else if (!hasHeardTarget) {
+    line.textContent = tr('statusTapTarget');
   } else {
     line.textContent = tr('statusReady');
   }
   const gear = el('gearTag');
-  if (fineLocked) {
-    gear.textContent = tr('statusFine');
-    gear.className = 'stage-chip fine';
-  } else {
-    gear.textContent = tr(adaptiveGearLabel);
-    gear.className = 'stage-chip muted';
-  }
+  const isFineActive = fineLocked || adaptiveGearLabel === 'statusFine';
+  gear.textContent = tr(isFineActive ? 'statusFine' : 'statusCoarse');
+  gear.className = isFineActive ? 'stage-chip fine' : 'stage-chip muted';
 }
 
 function renderPips() {
+  const dateBadge = el('dateBadge');
+  if (mode === 'daily' && isArchiveDate) {
+    dateBadge.textContent = activeDateKey.slice(5);
+    dateBadge.title = activeDateKey;
+    dateBadge.hidden = false;
+  } else {
+    dateBadge.hidden = true;
+  }
+
   const pipsWrap = el('pips');
   pipsWrap.innerHTML = '';
   if (mode === 'daily') {
@@ -2498,7 +2647,10 @@ function renderReadouts() {
   if (phase === 'reveal' && lastResult) {
     const absErr = Math.abs(lastResult.centsError);
     stage.classList.add('revealed');
+    stage.classList.remove('needs-target');
     stage.classList.toggle('fused', absErr <= 1.8);
+    el('blindCue').hidden = true;
+    el('revealMetrics').hidden = false;
     targetNode.textContent = `${lastResult.noteName} · ${lastResult.targetHz.toFixed(1)} Hz`;
     errorNode.textContent = `${PitchCore.formatCents(lastResult.centsError, true)}¢`;
     errorNode.className = 'metric-value metric-big tabular' +
@@ -2520,12 +2672,18 @@ function renderReadouts() {
         : tr('btnNext');
   } else {
     stage.classList.remove('revealed', 'fused');
+    stage.classList.toggle('needs-target', phase === 'ready' && !hasHeardTarget);
+    const cue = el('blindCue');
+    cue.hidden = false;
+    cue.classList.toggle('heard', hasHeardTarget);
+    el('blindCueText').textContent = tr(hasHeardTarget ? 'blindCueTune' : 'blindCueListen');
+    el('revealMetrics').hidden = true;
     targetNode.textContent = '??? Hz';
     errorNode.textContent = '—';
     errorNode.className = 'metric-value metric-big tabular';
     beatNode.textContent = '— Hz';
     tierNode.hidden = true;
-    el('dragHint').hidden = false;
+    el('dragHint').hidden = hasEverDragged;
     el('tuneDeck').hidden = false;
     el('revealDeck').hidden = true;
   }
@@ -2545,6 +2703,7 @@ function loadChallengeForCurrentState() {
   audio.stopAll();
   lastResult = null;
   hasMovedSinceLoad = false;
+  hasHeardTarget = false;
   dragBend = 0;
   pluckEnergy = 0;
   targetPulse = 0;
@@ -2557,6 +2716,7 @@ function loadChallengeForCurrentState() {
       challenge = dailyChallenges[lastIdx];
       lastResult = dailyResults[lastIdx];
       playerCents = lastResult.centsError;
+      hasHeardTarget = true;
       phase = 'reveal';
       renderReadouts();
       return;
@@ -2573,11 +2733,17 @@ function loadChallengeForCurrentState() {
 
 // Actions
 function onPlayTarget() {
+  if (notifyMutedIfNeeded()) {
+    targetPulse = 0.6;
+    return;
+  }
+  hasHeardTarget = true;
   audio.playPluck(challenge.targetHz, true);
-  updateStatusText();
+  renderReadouts();
 }
 
 function onPluckYours() {
+  if (notifyMutedIfNeeded()) return;
   const f = playerFreq();
   audio.playPluck(f, false);
   pluckEnergy = 1.0;
@@ -2628,8 +2794,11 @@ function onNext() {
   }
   loadChallengeForCurrentState();
   // Auto-play the new target tone so flow feels silky and immediate
-  audio.playPluck(challenge.targetHz, true);
-  updateStatusText();
+  if (!muted) {
+    hasHeardTarget = true;
+    audio.playPluck(challenge.targetHz, true);
+    renderReadouts();
+  }
 }
 
 // Pointer tuning (horizontal OR vertical slide, velocity-adaptive coarse/fine damping)
@@ -2647,6 +2816,11 @@ stageEl.addEventListener('pointerdown', e => {
   if (phase === 'reveal' || e.button > 0) return;
   if (e.target.closest('button')) return;
   e.preventDefault();
+  if (notifyMutedIfNeeded()) return;
+  if (phase === 'ready' && !hasHeardTarget) {
+    onPlayTarget();
+    return;
+  }
   try { stageEl.setPointerCapture(e.pointerId); } catch {}
   const pos = pointerRatio(e.clientX, e.clientY);
   activeDrag = {
@@ -2657,6 +2831,7 @@ stageEl.addEventListener('pointerdown', e => {
     lastY: e.clientY,
     lastTime: performance.now(),
     movedPx: 0,
+    axis: null,
     width: pos.width,
     height: pos.height
   };
@@ -2676,17 +2851,29 @@ stageEl.addEventListener('pointermove', e => {
   const dy = e.clientY - activeDrag.lastY;
   const stepDist = Math.hypot(dx, dy);
 
-  // Dominant axis lets single-thumb players drag naturally left/right OR up/down.
-  // Rightward and upward both raise pitch; leftward and downward lower pitch.
-  const signedDelta = Math.abs(dx) >= Math.abs(dy) ? dx : -dy;
+  // Lock dominant axis after 6px to prevent diagonal 45° sign flips and span jumps.
+  const totalDx = e.clientX - activeDrag.startX;
+  const totalDy = e.clientY - activeDrag.startY;
+  if (!activeDrag.axis && Math.hypot(totalDx, totalDy) >= 6) {
+    activeDrag.axis = Math.abs(totalDx) >= Math.abs(totalDy) ? 'x' : 'y';
+  }
+  const signedDelta = activeDrag.axis === 'x'
+    ? dx
+    : activeDrag.axis === 'y'
+      ? -dy
+      : (dx - dy);
   const speed = stepDist / dt;
-  const stageSpan = Math.max(220, Math.abs(dx) >= Math.abs(dy) ? activeDrag.width : activeDrag.height * 1.15);
+  const stageSpan = Math.max(220, activeDrag.axis === 'y' ? activeDrag.height * 1.15 : activeDrag.width);
   const isFine = fineLocked || e.shiftKey;
   const deltaCents = PitchCore.applyVelocitySensitivity(signedDelta, speed, stageSpan, isFine);
 
   playerCents = PitchCore.clampPlayerCents(playerCents + deltaCents, challenge.centerOffset);
   if (stepDist > 1) hasMovedSinceLoad = true;
   activeDrag.movedPx += stepDist;
+  if (activeDrag.movedPx >= 6 && !hasEverDragged) {
+    hasEverDragged = true;
+    el('dragHint').hidden = true;
+  }
   activeDrag.lastX = e.clientX;
   activeDrag.lastY = e.clientY;
   activeDrag.lastTime = now;
@@ -2720,9 +2907,14 @@ stageEl.addEventListener('pointercancel', finishDrag);
 // Keyboard tuning accessibility
 stringCanvas.addEventListener('keydown', e => {
   if (phase === 'reveal') {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'Enter') {
       e.preventDefault();
-      audio.playDualReveal(lastResult.targetHz, lastResult.playerHz);
+      onNext();
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      if (!notifyMutedIfNeeded() && lastResult) {
+        audio.playDualReveal(lastResult.targetHz, lastResult.playerHz);
+      }
     }
     return;
   }
@@ -3307,11 +3499,35 @@ function onDownloadCard() {
   }
 }
 
+function renderCardBlob(summary) {
+  return new Promise(resolve => {
+    const off = document.createElement('canvas');
+    off.width = 1080;
+    off.height = 1920;
+    drawRadarCard(off, summary);
+    if (typeof off.toBlob === 'function') {
+      off.toBlob(blob => resolve(blob || null), 'image/png');
+    } else {
+      resolve(null);
+    }
+  });
+}
+
 async function onShareReport() {
   const summary = PitchCore.computeDailySummary(activeDateKey, dailyResults);
   const text = getReportText(summary);
   if (navigator.share && typeof navigator.share === 'function') {
     try {
+      if (typeof navigator.canShare === 'function' && typeof File === 'function') {
+        const blob = await renderCardBlob(summary);
+        if (blob) {
+          const file = new File([blob], `pitch-snipe-${activeDateKey}.png`, { type: 'image/png' });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: tr('appTitle'), text, files: [file] });
+            return;
+          }
+        }
+      }
       await navigator.share({ title: tr('appTitle'), text, url: getShareUrl() });
       return;
     } catch (err) {
@@ -3382,6 +3598,7 @@ el('modePractice').onclick = () => {
   loadChallengeForCurrentState();
 };
 el('reportBadgeBtn').onclick = () => openReportDialog();
+el('blindCue').onclick = onPlayTarget;
 el('targetBtn').onclick = onPlayTarget;
 el('pluckBtn').onclick = onPluckYours;
 el('fineBtn').onclick = () => {
@@ -3391,6 +3608,7 @@ el('fineBtn').onclick = () => {
 };
 el('lockBtn').onclick = onLockIn;
 el('hearBlendBtn').onclick = () => {
+  if (notifyMutedIfNeeded()) return;
   if (lastResult) audio.playDualReveal(lastResult.targetHz, lastResult.playerHz);
 };
 el('nextBtn').onclick = onNext;
@@ -3401,8 +3619,11 @@ el('practiceFromReportBtn').onclick = () => {
   reportDialog.close();
   mode = 'practice';
   loadChallengeForCurrentState();
-  audio.playPluck(challenge.targetHz, true);
-  updateStatusText();
+  if (!muted) {
+    hasHeardTarget = true;
+    audio.playPluck(challenge.targetHz, true);
+    renderReadouts();
+  }
 };
 
 document.addEventListener('visibilitychange', () => {

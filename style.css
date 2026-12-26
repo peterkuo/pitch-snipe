@@ -138,6 +138,12 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   color: var(--accent);
 }
 
+.icon-btn.pulse-alert {
+  border-color: var(--fusion);
+  color: var(--fusion);
+  box-shadow: 0 0 0 4px #e5a65440;
+}
+
 #language {
   min-width: 82px;
   max-width: 118px;
@@ -189,9 +195,20 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .round-info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   flex-wrap: wrap;
+}
+
+.date-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e5a6541f;
+  border: 1px solid #e5a65466;
+  color: var(--accent);
+  white-space: nowrap;
 }
 
 .pips {
@@ -265,6 +282,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-color: #e5a65466;
 }
 
+.stage.needs-target {
+  border-color: #e5a65477;
+  box-shadow: inset 0 0 28px #e5a65414, 0 18px 40px #00000055;
+}
+
 .stage.fused {
   border-color: #f7d88baa;
   box-shadow: inset 0 0 36px #f7d88b1c, 0 18px 40px #00000055;
@@ -324,16 +346,55 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   color: var(--muted);
 }
 
-/* Readout strip */
+/* Readout strip (fixed min-height prevents layout shift between blind cue & reveal metrics) */
 .readout-strip {
-  display: grid;
-  grid-template-columns: 1fr minmax(108px, 1.3fr) 1fr;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  min-height: 74px;
   padding: 10px 14px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px solid var(--line);
+  min-width: 0;
+}
+
+.blind-cue {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  border: 1px dashed #e5a65455;
+  background: #e5a6540d;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.blind-cue svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.blind-cue.heard {
+  border-style: solid;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.reveal-metrics {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr minmax(108px, 1.3fr) 1fr;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -449,15 +510,15 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-color: var(--line);
 }
 
-/* Toast (never shifts layout) */
+/* Toast (Top Layer via Popover API, never shifts layout) */
 .toast {
   position: fixed;
-  inset-inline: 0;
-  bottom: max(20px, env(safe-area-inset-bottom, 0px) + 12px);
-  margin-inline: auto;
+  inset: auto 0 max(20px, env(safe-area-inset-bottom, 0px) + 12px) 0;
+  margin: 0 auto;
   width: fit-content;
   max-width: calc(100vw - 28px);
   padding: 10px 18px;
+  border: 0;
   border-radius: 999px;
   background: #f3eee4;
   color: #151311;
@@ -607,6 +668,26 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .report-stats span { font-size: 0.72rem; color: var(--muted); }
 .report-stats strong { font-size: 1rem; }
 
+.report-text-details {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+.report-text-details summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.report-text-details[open] summary {
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+
 .report-pre {
   margin: 0;
   padding: 10px 12px;
@@ -633,14 +714,18 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .icon-btn { width: 44px; height: 44px; }
   .deck { grid-template-columns: 1fr 1fr 1fr; }
   .deck #lockBtn { grid-column: 1 / -1; min-height: 54px; font-size: 1rem; }
-  .readout-strip { padding: 8px 10px; }
+  .readout-strip { padding: 8px 10px; min-height: 68px; }
   .stage { min-height: 205px; }
-  .report-body { grid-template-columns: 1fr; }
-  .report-visual { max-width: 185px; }
+  .report-body { grid-template-columns: 1fr; gap: 12px; }
+  .report-visual { max-width: 132px; }
+  .report-summary { gap: 10px; }
 }
 
 @media (max-width: 390px) {
-  .seg { padding: 4px 9px; font-size: 0.8rem; }
+  .seg { padding: 4px 8px; font-size: 0.78rem; }
+  .round-info { gap: 5px; }
+  .avg-badge { padding: 2px 6px; font-size: 0.76rem; }
+  .mini-btn { padding: 4px 8px; font-size: 0.76rem; }
   .meta-line { font-size: 0.68rem; }
 }
 

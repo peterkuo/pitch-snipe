@@ -44,3 +44,10 @@ node tools/preview.mjs
 - **正式網址 / Pages**：[https://peterkuo.github.io/pitch-snipe/](https://peterkuo.github.io/pitch-snipe/)（`main` / `/` 已啟用）
 - **交付版本**：`v001`（程式提交 `5d133fbf26188e1e26ef65009e30ffea3cac9a8c`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## v002 評審修繕紀錄（2026-12-26）
+- 依 `docs/REVIEW.md` 完成關鍵 Bug 與 Top 3 升級：
+  1. **防呆與存檔隔離**：`STORAGE_DAILY` 改為依 `activeDateKey` 分鍵保存（`pitch-snipe.daily.v1.<YYYY-MM-DD>`，並相容讀取 v001 舊鍵），避免開啟他人 `?d=` 連結覆寫今日進度；跨日挑戰時於 `.status-strip` 顯示日期膠囊 `#dateBadge`。靜音狀態操作（目標音、撥弦、拖曳舞台、重播合音）立即跳出 Top Layer Toast 提醒並閃爍 `#mute` 邊框。每題未聽目標音前首次輕觸 `#stage` 優先播一次目標音，避免新手第一聲聽到錯音。
+  2. **盲調讀數瘦身與手勢／鍵盤手感**：盲調期 `.readout-strip` 改為等高可點擊情境提示 `#blindCue`（零 Layout Shift），`reveal` 才展開三欄「目標｜偏差｜拍頻」；首次滑弦後自動隱藏 `#dragHint`。修正 `pointermove` 45° 斜滑軸向翻轉（滿 6px 鎖定主軸），自動進入慢滑精調時同步點亮 `#gearTag.fine`；`reveal` 階段 `Enter` 改接 `onNext()`、`Space` 重播拍頻；`playDualReveal` 延音延長至 `5.5s`。
+  3. **戰報與分享升級**：`#reportDialog` 將重複的文字戰報 `<pre>` 收摺至 `<details>`，手機版一開即可免捲動點擊複製／存圖／分享；`#shareBtn` 優先使用 `navigator.canShare({ files })` 直接分享 1080×1920 9:16 雷達 PNG；`#toast` 改用 `popover="manual"` 進入 Top Layer 避免被 `<dialog>` 遮蔽。
+- **驗證結果**：`node tools/prepare-preview.mjs`（`v002` + 重建 `offline.html`）、`node --test tools/verify.mjs`（19/19 pass）、`stability-lint.mjs pitch-snipe`（0 error / 0 warn）、`stability-smoke.mjs pitch-snipe`（5/5 gates pass）。
